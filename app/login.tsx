@@ -5,6 +5,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { auth, googleProvider, facebookProvider, signInWithPopup } from "@/lib/_core/firebase";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -17,6 +18,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<"auth" | "verify" | "reset">("auth");
   const [verificationCode, setVerificationCode] = useState("");
+  const [oauthLoading, setOAuthLoading] = useState<"google" | "facebook" | null>(null);
 
   const handleAuth = async () => {
     if (!email || !password) {
@@ -104,11 +106,31 @@ export default function LoginScreen() {
   };
 
   const handleGoogleLogin = async () => {
-    Alert.alert("提示", "Google 登入功能即將推出");
+    try {
+      setOAuthLoading("google");
+      const result = await signInWithPopup(auth, googleProvider);
+      const user = result.user;
+      Alert.alert("成功", `Google 登入成功！歡迎 ${user.displayName || user.email}`);
+      router.replace("/(tabs)");
+    } catch (error: any) {
+      Alert.alert("錯誤", error.message || "Google 登入失敗");
+    } finally {
+      setOAuthLoading(null);
+    }
   };
 
   const handleFacebookLogin = async () => {
-    Alert.alert("提示", "Facebook 登入功能即將推出");
+    try {
+      setOAuthLoading("facebook");
+      const result = await signInWithPopup(auth, facebookProvider);
+      const user = result.user;
+      Alert.alert("成功", `Facebook 登入成功！歡迎 ${user.displayName || user.email}`);
+      router.replace("/(tabs)");
+    } catch (error: any) {
+      Alert.alert("錯誤", error.message || "Facebook 登入失敗");
+    } finally {
+      setOAuthLoading(null);
+    }
   };
 
   if (step === "verify") {
@@ -374,22 +396,38 @@ export default function LoginScreen() {
           <View className="gap-3">
             <TouchableOpacity
               onPress={handleGoogleLogin}
+              disabled={oauthLoading !== null}
               className="flex-row items-center justify-center gap-2 border border-border rounded-lg py-3"
+              style={{ opacity: oauthLoading !== null ? 0.6 : 1 }}
             >
-              <MaterialIcons name="language" size={20} color={colors.primary} />
-              <Text className="text-sm font-semibold text-foreground">
-                使用 Google 登入
-              </Text>
+              {oauthLoading === "google" ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <>
+                  <MaterialIcons name="language" size={20} color={colors.primary} />
+                  <Text className="text-sm font-semibold text-foreground">
+                    使用 Google 登入
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={handleFacebookLogin}
+              disabled={oauthLoading !== null}
               className="flex-row items-center justify-center gap-2 border border-border rounded-lg py-3"
+              style={{ opacity: oauthLoading !== null ? 0.6 : 1 }}
             >
-              <MaterialIcons name="language" size={20} color={colors.primary} />
-              <Text className="text-sm font-semibold text-foreground">
-                使用 Facebook 登入
-              </Text>
+              {oauthLoading === "facebook" ? (
+                <ActivityIndicator color={colors.primary} />
+              ) : (
+                <>
+                  <MaterialIcons name="language" size={20} color={colors.primary} />
+                  <Text className="text-sm font-semibold text-foreground">
+                    使用 Facebook 登入
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
           </View>
 
