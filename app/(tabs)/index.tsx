@@ -1,8 +1,11 @@
+import React, { useState } from "react";
 import { ScrollView, Text, View, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Carousel, type CarouselItem } from "@/components/carousel";
+import { Header } from "@/components/header";
+import { CategoryMenu, DEFAULT_CATEGORIES } from "@/components/category-menu";
 
 // 輪播圖片數據 - 可替換為您的實際圖片
 const CAROUSEL_ITEMS: CarouselItem[] = [
@@ -28,14 +31,33 @@ const CAROUSEL_ITEMS: CarouselItem[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
+  const [selectedCategory, setSelectedCategory] = useState("all");
 
   const handleCarouselPress = () => {
-    // 輪播圖片點擊時導向賣場
     router.push("/(tabs)/shop" as any);
+  };
+
+  const handleSearch = (query: string) => {
+    router.push(`/(tabs)/search?query=${encodeURIComponent(query)}` as any);
+  };
+
+  const handleProfilePress = () => {
+    router.push("/(tabs)/profile" as any);
+  };
+
+  const handleCartPress = () => {
+    // TODO: 導向購物車頁面
   };
 
   return (
     <ScreenContainer className="p-0">
+      {/* Header */}
+      <Header
+        onSearch={handleSearch}
+        onProfilePress={handleProfilePress}
+        onCartPress={handleCartPress}
+      />
+
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1">
           {/* Brand Tagline Section */}
@@ -67,6 +89,13 @@ export default function HomeScreen() {
               onItemPress={handleCarouselPress}
             />
           </View>
+
+          {/* Category Menu */}
+          <CategoryMenu
+            categories={DEFAULT_CATEGORIES}
+            selectedCategory={selectedCategory}
+            onCategorySelect={setSelectedCategory}
+          />
 
           {/* Main Content */}
           <View className="px-6 py-8 gap-6">
