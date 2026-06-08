@@ -39,10 +39,6 @@ export default function HomeScreen() {
     // 輪播圖片點擊時的操作
   };
 
-  const handleCartPress = () => {
-    router.push("/(tabs)/cart" as any);
-  };
-
   const handleProfilePress = () => {
     router.push("/(tabs)/profile" as any);
   };
@@ -56,24 +52,14 @@ export default function HomeScreen() {
           style={{ width: 60, height: 60 }}
           resizeMode="contain"
         />
-        <View className="flex-row items-center gap-4">
-          {/* Cart Button */}
-          <TouchableOpacity
-            onPress={handleCartPress}
-            className="p-2"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <MaterialIcons name="shopping-cart" size={24} color={colors.primary} />
-          </TouchableOpacity>
-          {/* Profile Button */}
-          <TouchableOpacity
-            onPress={handleProfilePress}
-            className="p-2"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <MaterialIcons name="account-circle" size={24} color={colors.primary} />
-          </TouchableOpacity>
-        </View>
+        {/* Profile Button */}
+        <TouchableOpacity
+          onPress={handleProfilePress}
+          className="p-2"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+        >
+          <MaterialIcons name="account-circle" size={24} color={colors.primary} />
+        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
