@@ -8,6 +8,10 @@ import { emailRouter } from "./routers/email";
 import { addressesRouter } from "./routers/addresses";
 import { ordersRouter } from "./routers/orders";
 import { productsRouter } from "./routers/products";
+import { z } from "zod";
+import { getDb } from "./db";
+import { users } from "@/drizzle/schema";
+import { eq } from "drizzle-orm";
 
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
@@ -23,8 +27,59 @@ export const appRouter = router({
     }),
     registerLocal: authRouter._def.procedures.registerLocal,
     loginLocal: authRouter._def.procedures.loginLocal,
-    getProfile: authRouter._def.procedures.getProfile,
-    updateProfile: authRouter._def.procedures.updateProfile,
+    getProfile: publicProcedure
+      .input(z.object({ userId: z.number() }))
+      .query(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+
+        const userList = await db
+          .select()
+          .from(users)
+          .where(eq(users.id, input.userId))
+          .limit(1);
+
+        if (userList.length === 0) {
+          throw new Error("User not found");
+        }
+
+        const user = userList[0];
+        return {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone,
+          address: user.address,
+          city: user.city,
+          district: user.district,
+          zipCode: user.zipCode,
+        };
+      }),
+    updateProfile: publicProcedure
+      .input(
+        z.object({
+          userId: z.number(),
+          name: z.string().optional(),
+          phone: z.string().optional(),
+          address: z.string().optional(),
+          city: z.string().optional(),
+          district: z.string().optional(),
+          zipCode: z.string().optional(),
+        })
+      )
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new Error("Database not available");
+
+        const { userId, ...updateData } = input;
+
+        await db
+          .update(users)
+          .set(updateData)
+          .where(eq(users.id, userId));
+
+        return { success: true };
+      }),
   }),
   addresses: addressesRouter,
   orders: ordersRouter,
