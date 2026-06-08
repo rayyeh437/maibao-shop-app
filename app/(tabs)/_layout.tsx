@@ -40,7 +40,7 @@ export default function TabLayout() {
         name="orders"
         options={{
           title: "訂單",
-          tabBarIcon: ({ color }) => <IconSymbol size={28} name="chevron.left.forwardslash.chevron.right" color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="receipt-long" size={28} color={color} />,
         }}
       />
       <Tabs.Screen
