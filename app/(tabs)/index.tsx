@@ -1,10 +1,12 @@
 import React, { useState } from "react";
 import { ScrollView, Text, View, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Carousel, type CarouselItem } from "@/components/carousel";
 import { CategoryMenu, DEFAULT_CATEGORIES } from "@/components/category-menu";
+import { useColors } from "@/hooks/use-colors";
 
 // 輪播圖片數據 - 可替換為您的實際圖片
 const CAROUSEL_ITEMS: CarouselItem[] = [
@@ -30,10 +32,19 @@ const CAROUSEL_ITEMS: CarouselItem[] = [
 
 export default function HomeScreen() {
   const router = useRouter();
+  const colors = useColors();
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const handleCarouselPress = () => {
     // 輪播圖片點擊時的操作
+  };
+
+  const handleCartPress = () => {
+    // TODO: 導向購物車頁面
+  };
+
+  const handleProfilePress = () => {
+    router.push("/(tabs)/profile" as any);
   };
 
   return (
@@ -45,14 +56,22 @@ export default function HomeScreen() {
           style={{ width: 60, height: 60 }}
           resizeMode="contain"
         />
-        <View className="flex-row items-center gap-3">
+        <View className="flex-row items-center gap-4">
           {/* Cart Button */}
-          <TouchableOpacity className="p-2">
-            <Text className="text-2xl">🛒</Text>
+          <TouchableOpacity
+            onPress={handleCartPress}
+            className="p-2"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <MaterialIcons name="shopping-cart" size={24} color={colors.primary} />
           </TouchableOpacity>
-          {/* Logout Button */}
-          <TouchableOpacity className="p-2">
-            <Text className="text-2xl">🚪</Text>
+          {/* Profile Button */}
+          <TouchableOpacity
+            onPress={handleProfilePress}
+            className="p-2"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <MaterialIcons name="account-circle" size={24} color={colors.primary} />
           </TouchableOpacity>
         </View>
       </View>
@@ -95,7 +114,7 @@ export default function HomeScreen() {
                 {/* Feature 1 */}
                 <View className="flex-row gap-4 items-start">
                   <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                    <Text className="text-2xl">📦</Text>
+                    <MaterialIcons name="local-shipping" size={24} color="white" />
                   </View>
                   <View className="flex-1">
                     <Text className="font-semibold text-foreground mb-1">
@@ -110,7 +129,7 @@ export default function HomeScreen() {
                 {/* Feature 2 */}
                 <View className="flex-row gap-4 items-start">
                   <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                    <Text className="text-2xl">🚚</Text>
+                    <MaterialIcons name="local-fire-department" size={24} color="white" />
                   </View>
                   <View className="flex-1">
                     <Text className="font-semibold text-foreground mb-1">
@@ -125,7 +144,7 @@ export default function HomeScreen() {
                 {/* Feature 3 */}
                 <View className="flex-row gap-4 items-start">
                   <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                    <Text className="text-2xl">✅</Text>
+                    <MaterialIcons name="verified" size={24} color="white" />
                   </View>
                   <View className="flex-1">
                     <Text className="font-semibold text-foreground mb-1">
