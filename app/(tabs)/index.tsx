@@ -40,7 +40,7 @@ export default function HomeScreen() {
   };
 
   const handleCartPress = () => {
-    // TODO: 導向購物車頁面
+    router.push("/(tabs)/cart" as any);
   };
 
   const handleProfilePress = () => {
