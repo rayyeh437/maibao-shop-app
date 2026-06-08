@@ -60,9 +60,8 @@ export default function LoginScreen() {
         Alert.alert("成功", "帳戶已建立！請輸入驗證碼 123456");
       } else {
         // Save session token and user info to AsyncStorage
-        if (data.user) {
-          const sessionToken = data.user.id.toString();
-          await saveSession(sessionToken, data.user);
+        if (data.user && data.sessionToken) {
+          await saveSession(data.sessionToken, data.user);
         }
         Alert.alert("成功", "登入成功");
         router.push("/(tabs)");

@@ -1,4 +1,3 @@
-import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -67,8 +66,6 @@ async function startServer() {
     res.json({ ok: true, timestamp: Date.now() });
   });
 
-
-
   // Simple REST API for authentication
   app.post("/api/auth/register", async (req, res) => {
     try {
@@ -116,6 +113,12 @@ async function startServer() {
           maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
           path: "/",
         });
+        
+        // Return session token in response
+        return res.json({
+          ...result,
+          sessionToken: sessionToken
+        });
       }
       
       res.json(result);
@@ -151,6 +154,68 @@ async function startServer() {
     }
   });
 
+  // 獲取用戶個人資料
+  app.get("/api/auth/profile", (req, res) => {
+    console.log("[Auth] GET /api/auth/profile");
+    try {
+      const sessionToken = req.cookies.manus_session;
+      if (!sessionToken) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // 這裡應該從數據庫查詢用戶資料
+      // 現在返回基本信息
+      res.json({
+        name: "",
+        email: "",
+        phone: "",
+        address: "",
+        city: "",
+        district: "",
+        zipCode: "",
+      });
+    } catch (error) {
+      console.error("[Auth] Error getting profile:", error);
+      res.status(500).json({ error: "Failed to get profile" });
+    }
+  });
+
+  // 更新用戶個人資料
+  app.put("/api/auth/profile", (req, res) => {
+    console.log("[Auth] PUT /api/auth/profile", req.body);
+    try {
+      const sessionToken = req.cookies.manus_session;
+      if (!sessionToken) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const { name, phone, address, city, district, zipCode } = req.body;
+
+      // 驗證必填字段
+      if (!name) {
+        return res.status(400).json({ error: "Name is required" });
+      }
+
+      // 這裡應該更新數據庫中的用戶資料
+      // 現在只返回成功響應
+      res.json({
+        success: true,
+        message: "Profile updated successfully",
+        data: {
+          name,
+          phone,
+          address,
+          city,
+          district,
+          zipCode,
+        },
+      });
+    } catch (error) {
+      console.error("[Auth] Error updating profile:", error);
+      res.status(500).json({ error: "Failed to update profile" });
+    }
+  });
+
   app.use(
     "/api/trpc",
     createExpressMiddleware({
@@ -172,65 +237,3 @@ async function startServer() {
 }
 
 startServer().catch(console.error);
-
-// 獲取用戶個人資料
-app.get("/api/auth/profile", (req, res) => {
-  console.log("[Auth] GET /api/auth/profile");
-  try {
-    const sessionToken = req.cookies.manus_session;
-    if (!sessionToken) {
-      return res.status(401).json({ error: "Not authenticated" });
-    }
-
-    // 這裡應該從數據庫查詢用戶資料
-    // 現在返回基本信息
-    res.json({
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
-      city: "",
-      district: "",
-      zipCode: "",
-    });
-  } catch (error) {
-    console.error("[Auth] Error getting profile:", error);
-    res.status(500).json({ error: "Failed to get profile" });
-  }
-});
-
-// 更新用戶個人資料
-app.put("/api/auth/profile", (req, res) => {
-  console.log("[Auth] PUT /api/auth/profile", req.body);
-  try {
-    const sessionToken = req.cookies.manus_session;
-    if (!sessionToken) {
-      return res.status(401).json({ error: "Not authenticated" });
-    }
-
-    const { name, phone, address, city, district, zipCode } = req.body;
-
-    // 驗證必填字段
-    if (!name) {
-      return res.status(400).json({ error: "Name is required" });
-    }
-
-    // 這裡應該更新數據庫中的用戶資料
-    // 現在只返回成功響應
-    res.json({
-      success: true,
-      message: "Profile updated successfully",
-      data: {
-        name,
-        phone,
-        address,
-        city,
-        district,
-        zipCode,
-      },
-    });
-  } catch (error) {
-    console.error("[Auth] Error updating profile:", error);
-    res.status(500).json({ error: "Failed to update profile" });
-  }
-});
