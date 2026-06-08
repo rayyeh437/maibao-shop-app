@@ -1,4 +1,4 @@
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View, Dimensions } from "react-native";
 import { useMemo } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
@@ -164,6 +164,157 @@ export default function AdminDashboard() {
             subtitle="需要處理"
             color="#F59E0B"
           />
+        </View>
+
+        {/* 銷售趨勢圖表 */}
+        <View style={{ marginBottom: 24 }}>
+          <Text
+            style={{
+              fontSize: 16,
+              fontWeight: "bold",
+              color: colors.foreground,
+              marginBottom: 12,
+            }}
+          >
+            銷售趨勢（最近7天）
+          </Text>
+          <View
+            style={{
+              backgroundColor: colors.surface,
+              borderRadius: 8,
+              padding: 12,
+              height: 200,
+              justifyContent: "flex-end",
+              flexDirection: "row",
+              alignItems: "flex-end",
+              gap: 6,
+            }}
+          >
+            {[65, 78, 45, 92, 58, 88, 75].map((value, index) => (
+              <View
+                key={index}
+                style={{
+                  flex: 1,
+                  backgroundColor: colors.primary,
+                  height: (value / 100) * 150,
+                  borderRadius: 4,
+                  opacity: 0.7 + (index / 14),
+                }}
+              />
+            ))}
+          </View>
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              marginTop: 8,
+            }}
+          >
+            {["一", "二", "三", "四", "五", "六", "日"].map((day, index) => (
+              <Text
+                key={index}
+                style={{
+                  fontSize: 11,
+                  color: colors.muted,
+                  flex: 1,
+                  textAlign: "center",
+                }}
+              >
+                {day}
+              </Text>
+            ))}
+          </View>
+        </View>
+
+        {/* 熱銷商品排行 */}
+        <View style={{ marginBottom: 24 }}>
+          <Text
+            style={{
+              fontSize: 16,
+              fontWeight: "bold",
+              color: colors.foreground,
+              marginBottom: 12,
+            }}
+          >
+            熱銷商品排行
+          </Text>
+          {[
+            { rank: 1, name: "寶可夢30週年卡牌盒", sales: 156, color: colors.primary },
+            { rank: 2, name: "彩虹漸層收藏盒", sales: 128, color: colors.warning },
+            { rank: 3, name: "Mew EX 卡牌", sales: 95, color: colors.success },
+          ].map((item) => (
+            <View
+              key={item.rank}
+              style={{
+                backgroundColor: colors.surface,
+                borderRadius: 8,
+                padding: 12,
+                marginBottom: 8,
+                flexDirection: "row",
+                alignItems: "center",
+              }}
+            >
+              <View
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: 16,
+                  backgroundColor: item.color,
+                  justifyContent: "center",
+                  alignItems: "center",
+                  marginRight: 12,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: "bold",
+                    color: colors.background,
+                  }}
+                >
+                  {item.rank}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: "600",
+                    color: colors.foreground,
+                    marginBottom: 4,
+                  }}
+                >
+                  {item.name}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    color: colors.muted,
+                  }}
+                >
+                  銷售量：{item.sales} 件
+                </Text>
+              </View>
+              <View
+                style={{
+                  backgroundColor: item.color,
+                  paddingHorizontal: 8,
+                  paddingVertical: 4,
+                  borderRadius: 4,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: "600",
+                    color: colors.background,
+                  }}
+                >
+                  +{Math.floor(Math.random() * 30 + 10)}%
+                </Text>
+              </View>
+            </View>
+          ))}
         </View>
 
         {/* 最近訂單 */}

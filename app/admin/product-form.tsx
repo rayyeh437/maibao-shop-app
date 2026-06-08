@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   FlatList,
+  Image,
 } from "react-native";
 import { useState, useEffect } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
@@ -41,6 +42,8 @@ export default function ProductForm() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [newImageUrl, setNewImageUrl] = useState("");
 
   const { data: categoriesData } = trpc.admin.categories.list.useQuery();
   const { data: productData } = trpc.admin.products.getById.useQuery(
@@ -65,8 +68,22 @@ export default function ProductForm() {
         stock: productData.stock?.toString() || "",
         sku: productData.sku || "",
       });
+      // setImageUrls(productData.images || []);
     }
   }, [productData]);
+
+  const handleAddImage = () => {
+    if (!newImageUrl.trim()) {
+      Alert.alert("錯誤", "請輸入圖片 URL");
+      return;
+    }
+    setImageUrls([...imageUrls, newImageUrl]);
+    setNewImageUrl("");
+  };
+
+  const handleRemoveImage = (index: number) => {
+    setImageUrls(imageUrls.filter((_, i) => i !== index));
+  };
 
   const handleSave = async () => {
     if (!formData.name || !formData.price || !formData.categoryId) {
@@ -84,6 +101,7 @@ export default function ProductForm() {
         categoryId: parseInt(formData.categoryId),
         stock: formData.stock ? parseInt(formData.stock) : 0,
         sku: formData.sku,
+        images: imageUrls,
       };
 
       if (productId) {
@@ -202,6 +220,125 @@ export default function ProductForm() {
                 multiline
                 editable={!loading}
               />
+            </View>
+
+            {/* 圖片上傳 */}
+            <View>
+              <Text
+                style={{
+                  fontSize: 14,
+                  fontWeight: "600",
+                  color: colors.foreground,
+                  marginBottom: 8,
+                }}
+              >
+                商品圖片
+              </Text>
+
+              {/* 圖片 URL 輸入 */}
+              <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
+                <TextInput
+                  style={{
+                    flex: 1,
+                    backgroundColor: colors.surface,
+                    borderRadius: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 12,
+                    fontSize: 14,
+                    color: colors.foreground,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                  }}
+                  placeholder="輸入圖片 URL"
+                  placeholderTextColor={colors.muted}
+                  value={newImageUrl}
+                  onChangeText={setNewImageUrl}
+                  editable={!loading}
+                />
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: colors.primary,
+                    borderRadius: 8,
+                    paddingHorizontal: 12,
+                    justifyContent: "center",
+                    alignItems: "center",
+                  }}
+                  onPress={handleAddImage}
+                  disabled={loading}
+                >
+                  <MaterialIcons name="add" size={24} color={colors.background} />
+                </TouchableOpacity>
+              </View>
+
+              {/* 圖片預覽 */}
+              {imageUrls.length > 0 && (
+                <View style={{ marginBottom: 12 }}>
+                  <FlatList
+                    data={imageUrls}
+                    renderItem={({ item, index }) => (
+                      <View
+                        style={{
+                          marginBottom: 12,
+                          backgroundColor: colors.surface,
+                          borderRadius: 8,
+                          overflow: "hidden",
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                        }}
+                      >
+                        <Image
+                          source={{ uri: item }}
+                          style={{
+                            width: "100%",
+                            height: 150,
+                            backgroundColor: colors.border,
+                          }}
+                          resizeMode="cover"
+                        />
+                        <TouchableOpacity
+                          style={{
+                            position: "absolute",
+                            top: 8,
+                            right: 8,
+                            backgroundColor: colors.error,
+                            borderRadius: 20,
+                            width: 32,
+                            height: 32,
+                            justifyContent: "center",
+                            alignItems: "center",
+                          }}
+                          onPress={() => handleRemoveImage(index)}
+                        >
+                          <MaterialIcons name="close" size={18} color={colors.background} />
+                        </TouchableOpacity>
+                        <Text
+                          style={{
+                            fontSize: 12,
+                            color: colors.muted,
+                            padding: 8,
+                            backgroundColor: colors.surface,
+                          }}
+                          numberOfLines={1}
+                        >
+                          {item}
+                        </Text>
+                      </View>
+                    )}
+                    keyExtractor={(_, index) => index.toString()}
+                    scrollEnabled={false}
+                  />
+                </View>
+              )}
+
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.muted,
+                  marginTop: 8,
+                }}
+              >
+                已上傳 {imageUrls.length} 張圖片
+              </Text>
             </View>
 
             {/* 分類選擇 */}
