@@ -5,6 +5,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { TaiwanAddressSelector } from "@/components/taiwan-address-selector";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -180,45 +181,22 @@ export default function EditProfileScreen() {
             />
           </View>
 
-          {/* 城市 */}
-          <View className="gap-2">
-            <Text className="text-sm font-semibold text-foreground">城市</Text>
-            <TextInput
-              value={profile.city}
-              onChangeText={(text) => setProfile({ ...profile, city: text })}
-              placeholder="請輸入城市"
-              placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground"
-              editable={!saving}
-            />
-          </View>
-
-          {/* 地區 */}
-          <View className="gap-2">
-            <Text className="text-sm font-semibold text-foreground">地區</Text>
-            <TextInput
-              value={profile.district}
-              onChangeText={(text) => setProfile({ ...profile, district: text })}
-              placeholder="請輸入地區"
-              placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground"
-              editable={!saving}
-            />
-          </View>
-
-          {/* 郵遞區號 */}
-          <View className="gap-2">
-            <Text className="text-sm font-semibold text-foreground">郵遞區號</Text>
-            <TextInput
-              value={profile.zipCode}
-              onChangeText={(text) => setProfile({ ...profile, zipCode: text })}
-              placeholder="請輸入郵遞區號"
-              placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground"
-              keyboardType="numeric"
-              editable={!saving}
-            />
-          </View>
+          {/* 台灣地址選擇器 */}
+          <TaiwanAddressSelector
+            value={{
+              city: profile.city,
+              district: profile.district,
+              zipCode: profile.zipCode,
+            }}
+            onChange={(data) =>
+              setProfile({
+                ...profile,
+                city: data.city,
+                district: data.district,
+                zipCode: data.zipCode,
+              })
+            }
+          />
 
           {/* 保存按鈕 */}
           <TouchableOpacity

@@ -205,3 +205,13 @@
   - [ ] 測試價格篩選
   - [ ] 測試排序功能
   - [ ] 測試分頁加載
+
+## 第十二階段：台灣地址聯動選單
+
+- [x] 安裝 tw-city-selector 套件
+- [x] 建立 TaiwanAddressSelector 組件
+  - [x] 縣市選擇下拉選單
+  - [x] 鄉鎮市區選擇下拉選單（聯動效果）
+  - [x] 自動填入 3+2 碼郵遞區號
+- [x] 整合到地址管理頁面 (saved-addresses.tsx)
+- [x] 整合到編輯個人資料頁面 (edit-profile.tsx)

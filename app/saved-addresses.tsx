@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Toast } from "@/components/toast";
+import { TaiwanAddressSelector } from "@/components/taiwan-address-selector";
 import { useColors } from "@/hooks/use-colors";
 import { useToast } from "@/hooks/use-toast";
 import { trpc } from "@/lib/trpc";
@@ -323,46 +324,22 @@ export default function SavedAddressesScreen() {
                 />
               </View>
 
-              {/* City & District */}
-              <View className="flex-row gap-3 mb-4">
-                <View className="flex-1">
-                  <Text className="text-sm font-semibold text-foreground mb-2">
-                    縣市
-                  </Text>
-                  <TextInput
-                    placeholder="台北市"
-                    value={formData.city}
-                    onChangeText={(text) => setFormData({ ...formData, city: text })}
-                    className="bg-surface border border-border rounded-lg px-4 py-3 text-foreground"
-                    placeholderTextColor={colors.muted}
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-sm font-semibold text-foreground mb-2">
-                    鄉鎮市區
-                  </Text>
-                  <TextInput
-                    placeholder="中山區"
-                    value={formData.district}
-                    onChangeText={(text) => setFormData({ ...formData, district: text })}
-                    className="bg-surface border border-border rounded-lg px-4 py-3 text-foreground"
-                    placeholderTextColor={colors.muted}
-                  />
-                </View>
-              </View>
-
-              {/* Zip Code */}
+              {/* City & District Selector */}
               <View className="mb-4">
-                <Text className="text-sm font-semibold text-foreground mb-2">
-                  郵遞區號
-                </Text>
-                <TextInput
-                  placeholder="10001"
-                  value={formData.zipCode}
-                  onChangeText={(text) => setFormData({ ...formData, zipCode: text })}
-                  keyboardType="number-pad"
-                  className="bg-surface border border-border rounded-lg px-4 py-3 text-foreground"
-                  placeholderTextColor={colors.muted}
+                <TaiwanAddressSelector
+                  value={{
+                    city: formData.city,
+                    district: formData.district,
+                    zipCode: formData.zipCode,
+                  }}
+                  onChange={(data) =>
+                    setFormData({
+                      ...formData,
+                      city: data.city,
+                      district: data.district,
+                      zipCode: data.zipCode,
+                    })
+                  }
                 />
               </View>
 
