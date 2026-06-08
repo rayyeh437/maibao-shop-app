@@ -46,7 +46,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="cart"
         options={{
-          title: "購物車",
+          title: "預購購物車",
           tabBarIcon: ({ color }) => <MaterialIcons name="shopping-cart" size={28} color={color} />,
         }}
       />
