@@ -144,7 +144,86 @@ export default function HomeScreen() {
               </View>
             </View>
 
+            {/* Footer Section - Why Choose Us & Contact */}
+            <View className="bg-gray-50 px-6 py-8 mt-8 gap-8">
+              {/* Why Choose Us */}
+              <View>
+                <Text className="text-2xl font-bold text-foreground mb-6">為什麼選擇 SIMENG？</Text>
+                <View className="gap-4">
+                  {/* Reason 1 */}
+                  <View className="flex-row gap-4 items-start">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="speed" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground mb-1">快速出貨</Text>
+                      <Text className="text-sm text-muted">訂單快速處理，最快當日出貨</Text>
+                    </View>
+                  </View>
 
+                  {/* Reason 2 */}
+                  <View className="flex-row gap-4 items-start">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="security" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground mb-1">安心購物</Text>
+                      <Text className="text-sm text-muted">安全的支付方式，保護您的隱私</Text>
+                    </View>
+                  </View>
+
+                  {/* Reason 3 */}
+                  <View className="flex-row gap-4 items-start">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="payment" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground mb-1">貨到付款</Text>
+                      <Text className="text-sm text-muted">收到商品後再付款，安心又放心</Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+
+              {/* Contact Us */}
+              <View className="border-t border-border pt-8">
+                <Text className="text-2xl font-bold text-foreground mb-6">聯絡我們</Text>
+                <View className="gap-4">
+                  {/* Phone */}
+                  <TouchableOpacity className="flex-row gap-4 items-center">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="phone" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground">電話</Text>
+                      <Text className="text-sm text-primary">請來電洽詢</Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Email */}
+                  <TouchableOpacity className="flex-row gap-4 items-center">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="email" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground">電子郵件</Text>
+                      <Text className="text-sm text-primary">請寄信洽詢</Text>
+                    </View>
+                  </TouchableOpacity>
+
+                  {/* Social Media */}
+                  <TouchableOpacity className="flex-row gap-4 items-center">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="share" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground">社群媒體</Text>
+                      <Text className="text-sm text-primary">Facebook、Instagram、LINE</Text>
+                    </View>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
           </View>
         </View>
       </ScrollView>
