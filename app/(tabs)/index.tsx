@@ -164,6 +164,17 @@ export default function HomeScreen() {
                   {/* Reason 2 */}
                   <View className="flex-row gap-4 items-start">
                     <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="security" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground mb-1">安心購物</Text>
+                      <Text className="text-sm text-muted">安全的支付方式，保護您的隱私</Text>
+                    </View>
+                  </View>
+
+                  {/* Reason 3 */}
+                  <View className="flex-row gap-4 items-start">
+                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
                       <MaterialIcons name="payment" size={24} color="white" />
                     </View>
                     <View className="flex-1">
