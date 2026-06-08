@@ -8,6 +8,8 @@ import { ScreenContainer } from "@/components/screen-container";
 import { TaiwanAddressSelector } from "@/components/taiwan-address-selector";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
+import { getApiBaseUrl } from "@/constants/oauth";
+import { trpc } from "@/lib/trpc";
 
 interface UserProfile {
   name: string;
@@ -66,7 +68,7 @@ export default function EditProfileScreen() {
     }
   };
 
-  const handleSaveProfile = async () => {
+    const handleSaveProfile = async () => {
     // 驗證必填字段
     if (!profile.name.trim()) {
       Alert.alert("驗證錯誤", "請輸入姓名");
@@ -77,12 +79,12 @@ export default function EditProfileScreen() {
       Alert.alert("驗證錯誤", "請輸入有效的電話號碼");
       return;
     }
-
     try {
       setSaving(true);
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-      const response = await fetch("https://3000-i4bwmdj54jdwtfkleqhnb-abb90cae.sg1.manus.computer/api/auth/profile", {
+      const apiBaseUrl = getApiBaseUrl();
+      const response = await fetch(`${apiBaseUrl}/api/auth/profile`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -95,26 +97,16 @@ export default function EditProfileScreen() {
         // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
         if (profile.address && profile.city && profile.district) {
           try {
-            const addressResponse = await fetch("https://3000-i4bwmdj54jdwtfkleqhnb-abb90cae.sg1.manus.computer/api/addresses/create", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-              },
-              credentials: "include",
-              body: JSON.stringify({
-                name: "個人資料地址",
-                phone: profile.phone || "",
-                address: profile.address,
-                city: profile.city,
-                district: profile.district,
-                zipCode: profile.zipCode,
-                isDefault: 1, // 設為預設地址
-              }),
+            // 使用 tRPC 建立地址
+            await trpc.addresses.create.mutate({
+              name: "個人資料地址",
+              phone: profile.phone || "",
+              address: profile.address,
+              city: profile.city,
+              district: profile.district,
+              zipCode: profile.zipCode || null,
+              isDefault: 1,
             });
-
-            if (!addressResponse.ok) {
-              console.warn("[EditProfile] Failed to save address to saved-addresses");
-            }
           } catch (addressError) {
             console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
           }
