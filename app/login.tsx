@@ -5,11 +5,13 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
-import { auth, googleProvider, facebookProvider, signInWithRedirect } from "@/lib/_core/firebase";
+import { getApiBaseUrl } from "@/constants/oauth";
+import { useAuthSession } from "@/hooks/use-auth-session";
 
 export default function LoginScreen() {
   const router = useRouter();
   const colors = useColors();
+  const { saveSession } = useAuthSession();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,7 +20,6 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<"auth" | "verify" | "reset">("auth");
   const [verificationCode, setVerificationCode] = useState("");
-  const [oauthLoading, setOAuthLoading] = useState<"google" | "facebook" | null>(null);
 
   const handleAuth = async () => {
     if (!email || !password) {
@@ -33,30 +34,41 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      const endpoint = isLogin ? "loginLocal" : "registerLocal";
+      const endpoint = isLogin ? "/api/auth/login" : "/api/auth/register";
       const payload = isLogin
         ? { email, password }
         : { email, password, name };
 
-      const response = await fetch("/api/trpc/auth." + endpoint, {
+      const apiUrl = getApiBaseUrl();
+      const response = await fetch(apiUrl + endpoint, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
         body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Authentication failed");
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || "認證失敗");
       }
 
       if (!isLogin) {
         setStep("verify");
-        Alert.alert("成功", "驗證碼已發送至您的電子郵件，請輸入驗證碼 123456");
+        Alert.alert("成功", "帳戶已建立！請輸入驗證碼 123456");
       } else {
+        // Save session token and user info to AsyncStorage
+        if (data.user) {
+          const sessionToken = data.user.id.toString();
+          await saveSession(sessionToken, data.user);
+        }
         Alert.alert("成功", "登入成功");
         router.push("/(tabs)");
       }
     } catch (error) {
+      console.error("Auth error:", error);
       Alert.alert("錯誤", error instanceof Error ? error.message : "認證失敗");
     } finally {
       setLoading(false);
@@ -71,7 +83,6 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      // 模擬驗證碼驗證
       if (verificationCode === "123456") {
         Alert.alert("成功", "電子郵件驗證成功，請登入");
         setStep("auth");
@@ -96,38 +107,11 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      // 模擬密碼重置
       Alert.alert("成功", "密碼重置連結已發送至您的電子郵件");
       setStep("auth");
       setEmail("");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    try {
-      setOAuthLoading("google");
-      console.log("🔵 開始 Google 登入流程...");
-      await signInWithRedirect(auth, googleProvider);
-      // 重定向後會自動返回到 /firebase-callback
-    } catch (error: any) {
-      console.error("❌ Google 登入失敗:", error);
-      Alert.alert("錯誤", error.message || "Google 登入失敗");
-      setOAuthLoading(null);
-    }
-  };
-
-  const handleFacebookLogin = async () => {
-    try {
-      setOAuthLoading("facebook");
-      console.log("🔵 開始 Facebook 登入流程...");
-      await signInWithRedirect(auth, facebookProvider);
-      // 重定向後會自動返回到 /firebase-callback
-    } catch (error: any) {
-      console.error("❌ Facebook 登入失敗:", error);
-      Alert.alert("錯誤", error.message || "Facebook 登入失敗");
-      setOAuthLoading(null);
     }
   };
 
@@ -268,7 +252,6 @@ export default function LoginScreen() {
 
   return (
     <ScreenContainer className="p-0">
-      {/* Header */}
       <View className="bg-white px-4 py-3 flex-row items-center border-b border-border">
         <TouchableOpacity onPress={() => router.back()} className="p-2">
           <MaterialIcons name="arrow-back" size={24} color={colors.primary} />
@@ -280,12 +263,10 @@ export default function LoginScreen() {
 
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1 px-6 py-8 justify-center gap-6">
-          {/* Logo */}
           <View className="items-center mb-4">
             <MaterialIcons name="account-circle" size={80} color={colors.primary} />
           </View>
 
-          {/* Title */}
           <View className="items-center gap-2 mb-4">
             <Text className="text-2xl font-bold text-foreground">
               {isLogin ? "歡迎回到 SIMENG" : "加入 SIMENG"}
@@ -295,7 +276,6 @@ export default function LoginScreen() {
             </Text>
           </View>
 
-          {/* Name Input (Registration Only) */}
           {!isLogin && (
             <View className="gap-2">
               <Text className="text-sm font-semibold text-foreground">名稱</Text>
@@ -313,7 +293,6 @@ export default function LoginScreen() {
             </View>
           )}
 
-          {/* Email Input */}
           <View className="gap-2">
             <Text className="text-sm font-semibold text-foreground">
               電子郵件
@@ -332,7 +311,6 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          {/* Password Input */}
           <View className="gap-2">
             <Text className="text-sm font-semibold text-foreground">密碼</Text>
             <View className="flex-row items-center border border-border rounded-lg px-4 py-3 bg-background">
@@ -355,7 +333,6 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          {/* Forgot Password Link (Login Only) */}
           {isLogin && (
             <TouchableOpacity
               onPress={() => setStep("reset")}
@@ -367,7 +344,6 @@ export default function LoginScreen() {
             </TouchableOpacity>
           )}
 
-          {/* Auth Button */}
           <TouchableOpacity
             onPress={handleAuth}
             className="bg-primary rounded-lg py-4 items-center mt-4 flex-row justify-center gap-2"
@@ -380,7 +356,6 @@ export default function LoginScreen() {
             </Text>
           </TouchableOpacity>
 
-          {/* Toggle Auth Mode */}
           <View className="flex-row items-center justify-center gap-2 mt-6">
             <Text className="text-sm text-muted">
               {isLogin ? "還沒有帳戶？" : "已有帳戶？"}

@@ -87,6 +87,10 @@ export default function RootLayout() {
           {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="login" />
+            <Stack.Screen name="profile" />
+            <Stack.Screen name="edit-profile" />
+            <Stack.Screen name="firebase-callback" />
             <Stack.Screen name="admin" />
             <Stack.Screen name="admin-login" />
             <Stack.Screen name="oauth/callback" />

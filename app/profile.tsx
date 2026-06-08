@@ -132,7 +132,10 @@ export default function ProfileScreen() {
             </Text>
 
             {/* Edit Profile */}
-            <TouchableOpacity className="flex-row items-center justify-between bg-surface rounded-lg p-4">
+            <TouchableOpacity 
+              onPress={() => router.push("/edit-profile")}
+              className="flex-row items-center justify-between bg-surface rounded-lg p-4"
+            >
               <View className="flex-row items-center gap-3">
                 <MaterialIcons name="edit" size={20} color={colors.primary} />
                 <Text className="font-semibold text-foreground">

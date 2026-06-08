@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, Image, Dimensions, Alert } from "react-native";
+import React, { useState, useEffect } from "react";
+import { ScrollView, Text, View, TouchableOpacity, Image, Dimensions, Alert, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as WebBrowser from "expo-web-browser";
@@ -9,6 +9,7 @@ import { ScreenContainer } from "@/components/screen-container";
 import { Carousel, type CarouselItem } from "@/components/carousel";
 import { CategoryMenu, DEFAULT_CATEGORIES } from "@/components/category-menu";
 import { useColors } from "@/hooks/use-colors";
+import { useAuthSession } from "@/hooks/use-auth-session";
 
 // 輪播圖片數據 - 寶可夢 30 週年慶典商品
 const CAROUSEL_ITEMS: CarouselItem[] = [
@@ -32,8 +33,20 @@ const CAROUSEL_ITEMS: CarouselItem[] = [
 export default function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
+  const { session, loading, isAuthenticated } = useAuthSession();
   const [selectedCategory, setSelectedCategory] = useState("all");
   
+  // 檢查登入狀態 - 只在 loading 完成後檢查
+  useEffect(() => {
+    console.log("[HomeScreen] useEffect triggered, loading:", loading, "isAuthenticated:", isAuthenticated);
+    
+    // 只在 loading 完成後才進行重定向
+    if (!loading && !isAuthenticated) {
+      console.log("[HomeScreen] Not authenticated, redirecting to login");
+      router.replace("/login");
+    }
+  }, [loading, isAuthenticated, router]);
+
   // 根據螢幕尺寸計算輪播高度
   const screenWidth = Dimensions.get("window").width;
   const screenHeight = Dimensions.get("window").height;
@@ -76,6 +89,29 @@ export default function HomeScreen() {
       ]
     );
   };
+
+  // 如果正在加載會話，顯示加載指示器
+  if (loading) {
+    console.log("[HomeScreen] Still loading, showing spinner");
+    return (
+      <ScreenContainer className="items-center justify-center">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </ScreenContainer>
+    );
+  }
+
+  // 如果未登入，不顯示內容（會重定向）
+  if (!isAuthenticated) {
+    console.log("[HomeScreen] Not authenticated, showing spinner before redirect");
+    return (
+      <ScreenContainer className="items-center justify-center">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </ScreenContainer>
+    );
+  }
+
+  // 已登入，顯示首頁內容
+  console.log("[HomeScreen] Authenticated, showing home content");
 
   return (
     <ScreenContainer className="p-0">

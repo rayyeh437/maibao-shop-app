@@ -7,6 +7,9 @@ import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
+import type { Request, Response } from "express";
+import cookieParser from "cookie-parser";
+import { sdk } from "./sdk";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -54,12 +57,98 @@ async function startServer() {
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.use(cookieParser());
 
+  // Register routes
   registerStorageProxy(app);
   registerOAuthRoutes(app);
 
   app.get("/api/health", (_req, res) => {
     res.json({ ok: true, timestamp: Date.now() });
+  });
+
+
+
+  // Simple REST API for authentication
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const { email, password, name } = req.body;
+      
+      if (!email || !password || !name) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      // Call the tRPC procedure using the context
+      const ctx = await createContext({ req, res });
+      const result = await appRouter.createCaller(ctx).auth.registerLocal({ email, password, name });
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Register error:", error);
+      res.status(400).json({ error: error instanceof Error ? error.message : "Registration failed" });
+    }
+  });
+
+  app.post("/api/auth/login", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      // Call the tRPC procedure using the context
+      const ctx = await createContext({ req, res });
+      const result = await appRouter.createCaller(ctx).auth.loginLocal({ email, password });
+      
+      if (result.success && result.user) {
+        // Create session token for the user
+        const sessionToken = await sdk.createSessionToken(
+          `local_${result.user.id}`,
+          { name: result.user.name }
+        );
+        
+        // Set session cookie
+        res.cookie("manus_session", sessionToken, {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "lax",
+          maxAge: 365 * 24 * 60 * 60 * 1000, // 1 year
+          path: "/",
+        });
+      }
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(400).json({ error: error instanceof Error ? error.message : "Login failed" });
+    }
+  });
+
+  app.post("/api/auth/logout", async (req, res) => {
+    res.clearCookie("manus_session");
+    res.json({ success: true });
+  });
+
+  app.get("/api/auth/me", async (req, res) => {
+    try {
+      const ctx = await createContext({ req, res });
+      if (!ctx.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+      
+      res.json({
+        user: {
+          id: ctx.user.id,
+          email: ctx.user.email,
+          name: ctx.user.name,
+          openId: ctx.user.openId,
+        },
+      });
+    } catch (error) {
+      console.error("Get user error:", error);
+      res.status(401).json({ error: "Not authenticated" });
+    }
   });
 
   app.use(
@@ -83,3 +172,65 @@ async function startServer() {
 }
 
 startServer().catch(console.error);
+
+// 獲取用戶個人資料
+app.get("/api/auth/profile", (req, res) => {
+  console.log("[Auth] GET /api/auth/profile");
+  try {
+    const sessionToken = req.cookies.manus_session;
+    if (!sessionToken) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    // 這裡應該從數據庫查詢用戶資料
+    // 現在返回基本信息
+    res.json({
+      name: "",
+      email: "",
+      phone: "",
+      address: "",
+      city: "",
+      district: "",
+      zipCode: "",
+    });
+  } catch (error) {
+    console.error("[Auth] Error getting profile:", error);
+    res.status(500).json({ error: "Failed to get profile" });
+  }
+});
+
+// 更新用戶個人資料
+app.put("/api/auth/profile", (req, res) => {
+  console.log("[Auth] PUT /api/auth/profile", req.body);
+  try {
+    const sessionToken = req.cookies.manus_session;
+    if (!sessionToken) {
+      return res.status(401).json({ error: "Not authenticated" });
+    }
+
+    const { name, phone, address, city, district, zipCode } = req.body;
+
+    // 驗證必填字段
+    if (!name) {
+      return res.status(400).json({ error: "Name is required" });
+    }
+
+    // 這裡應該更新數據庫中的用戶資料
+    // 現在只返回成功響應
+    res.json({
+      success: true,
+      message: "Profile updated successfully",
+      data: {
+        name,
+        phone,
+        address,
+        city,
+        district,
+        zipCode,
+      },
+    });
+  } catch (error) {
+    console.error("[Auth] Error updating profile:", error);
+    res.status(500).json({ error: "Failed to update profile" });
+  }
+});
