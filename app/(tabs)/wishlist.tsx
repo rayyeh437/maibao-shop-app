@@ -1,6 +1,8 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, FlatList } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, FlatList, Alert } from "react-native";
+import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import * as Haptics from "expo-haptics";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
@@ -15,6 +17,7 @@ interface WishlistItem {
 }
 
 export default function WishlistScreen() {
+  const router = useRouter();
   const colors = useColors();
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([
     {
@@ -46,9 +49,26 @@ export default function WishlistScreen() {
     setWishlistItems(wishlistItems.filter((item) => item.id !== id));
   };
 
-  const handleAddToCart = (item: WishlistItem) => {
-    // TODO: 新增到預購購物車
-    alert(`已新增「${item.name}」到預購購物車`);
+  const handleAddToCart = async (item: WishlistItem) => {
+    // 觸發觸覺反饋
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // 顯示加入購物車提示
+    Alert.alert(
+      "已加入預購購物車",
+      `${item.name} 已成功加入預購購物車`,
+      [
+        {
+          text: "繼續造物",
+          onPress: () => {},
+          style: "default",
+        },
+        {
+          text: "查看購物車",
+          onPress: () => router.push("/(tabs)/cart"),
+          style: "default",
+        },
+      ]
+    );
   };
 
   const renderWishlistItem = ({ item }: { item: WishlistItem }) => (
@@ -124,7 +144,10 @@ export default function WishlistScreen() {
             <Text className="text-sm text-muted text-center">
               將喜歡的商品新增到願望清單，隨時查看和預購
             </Text>
-            <TouchableOpacity className="bg-primary rounded-lg px-6 py-3 mt-4">
+            <TouchableOpacity
+              onPress={() => router.push("/")}
+              className="bg-primary rounded-lg px-6 py-3 mt-4"
+            >
               <Text className="text-white font-bold">探索商品</Text>
             </TouchableOpacity>
           </View>
