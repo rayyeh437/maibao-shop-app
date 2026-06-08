@@ -8,6 +8,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ScreenContainer } from "@/components/screen-container";
 import { Toast } from "@/components/toast";
 import { TaiwanAddressSelector } from "@/components/taiwan-address-selector";
+import { AddressSkeleton } from "@/components/address-skeleton";
 import { useColors } from "@/hooks/use-colors";
 import { useToast } from "@/hooks/use-toast";
 import { trpc } from "@/lib/trpc";
@@ -207,9 +208,11 @@ export default function SavedAddressesScreen() {
       </View>
 
       {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color={colors.primary} />
-        </View>
+        <ScrollView contentContainerStyle={{ paddingVertical: 12 }}>
+          {[1, 2, 3].map((i) => (
+            <AddressSkeleton key={i} />
+          ))}
+        </ScrollView>
       ) : addresses.length === 0 ? (
         <View className="flex-1 items-center justify-center px-6 gap-4">
           <MaterialIcons name="location-off" size={48} color={colors.muted} />
