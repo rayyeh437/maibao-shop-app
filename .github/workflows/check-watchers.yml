@@ -1,0 +1,33 @@
+name: File Watchers Health Check
+
+on:
+  schedule:
+    # 每天 UTC 時間 08:00 執行
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  check-watchers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check file watchers limit
+        run: |
+          MAX_WATCHERS=$(cat /proc/sys/fs/inotify/max_user_watches)
+          echo "Current max_user_watches: $MAX_WATCHERS"
+          
+          if [ "$MAX_WATCHERS" -lt 262144 ]; then
+            echo "⚠️  Warning: max_user_watches is below recommended value (262144)"
+            echo "Consider increasing it to prevent development server crashes"
+            exit 1
+          else
+            echo "✅ max_user_watches is set to a safe value"
+            exit 0
+          fi
+
+      - name: Report status
+        if: always()
+        run: |
+          echo "File watchers health check completed"
+          cat /proc/sys/fs/inotify/max_user_watches
