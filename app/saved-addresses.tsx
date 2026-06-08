@@ -263,6 +263,14 @@ export default function SavedAddressesScreen() {
               </Text>
 
               <View className="flex-row gap-2">
+                <TouchableOpacity
+                  onPress={() => handleEditAddress(address)}
+                  className="flex-1 bg-primary/10 rounded-lg py-2 items-center"
+                >
+                  <Text className="text-sm font-semibold text-primary">
+                    編輯
+                  </Text>
+                </TouchableOpacity>
                 {address.isDefault === 0 && (
                   <TouchableOpacity
                     onPress={() => handleSetDefault(address.id)}
