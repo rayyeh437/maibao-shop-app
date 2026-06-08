@@ -71,11 +71,8 @@ export default function HomeScreen() {
         <View className="flex-1">
           {/* Brand Tagline Section */}
           <View className="bg-gradient-to-r from-primary to-secondary px-6 py-4 gap-2">
-            <Text className="text-white text-center font-semibold text-sm">
-              ⚡ 快速出貨 • 安心購物 • 貨到付款 ⚡
-            </Text>
             <Text className="text-primary text-center text-xs italic">
-              夢開始的地方
+              ⚡ 夢開始的地方 ⚡
             </Text>
           </View>
 
