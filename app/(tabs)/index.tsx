@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, Image } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, Image, Dimensions } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as WebBrowser from "expo-web-browser";
@@ -32,6 +32,12 @@ export default function HomeScreen() {
   const router = useRouter();
   const colors = useColors();
   const [selectedCategory, setSelectedCategory] = useState("all");
+  
+  // 根據螢幕尺寸計算輪播高度
+  const screenWidth = Dimensions.get("window").width;
+  const screenHeight = Dimensions.get("window").height;
+  // 輪播高度 = 螢幕寬度 * 0.6，確保圖片完整顯示且不超過螢幕高度的 40%
+  const carouselHeight = Math.min(screenWidth * 0.6, screenHeight * 0.4);
 
   const handleCarouselPress = () => {
     // 輪播圖片點擊時的操作
@@ -82,7 +88,7 @@ export default function HomeScreen() {
               items={CAROUSEL_ITEMS}
               autoPlay={true}
               autoPlayInterval={5000}
-              height={200}
+              height={carouselHeight}
               onItemPress={handleCarouselPress}
             />
           </View>
