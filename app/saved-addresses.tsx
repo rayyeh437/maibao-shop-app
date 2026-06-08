@@ -1,40 +1,38 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { ScrollView, Text, View, TouchableOpacity, TextInput, Alert, Modal, ActivityIndicator } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { Toast } from "@/components/toast";
 import { useColors } from "@/hooks/use-colors";
+import { useToast } from "@/hooks/use-toast";
+import { trpc } from "@/lib/trpc";
 
 interface Address {
-  id: string;
+  id: number;
+  userId: number;
   name: string;
   phone: string;
   address: string;
   city: string;
   district: string;
-  zipCode: string;
-  isDefault: boolean;
+  zipCode: string | null;
+  isDefault: number;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export default function SavedAddressesScreen() {
   const router = useRouter();
   const colors = useColors();
-  const [addresses, setAddresses] = useState<Address[]>([
-    {
-      id: "1",
-      name: "家裡",
-      phone: "0912345678",
-      address: "台北市中山區南京東路100號",
-      city: "台北市",
-      district: "中山區",
-      zipCode: "10001",
-      isDefault: true,
-    },
-  ]);
+  const { toasts, dismiss, success, error } = useToast();
+  const [addresses, setAddresses] = useState<Address[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -44,6 +42,70 @@ export default function SavedAddressesScreen() {
     zipCode: "",
   });
   const [saving, setSaving] = useState(false);
+
+  // 獲取地址列表
+  const { data: addressList, refetch } = useQuery({
+    queryKey: ["addresses"],
+    queryFn: async () => {
+      return await trpc.addresses.list.query();
+    },
+  });
+
+  useEffect(() => {
+    if (addressList) {
+      setAddresses(addressList);
+      setIsLoading(false);
+    }
+  }, [addressList]);
+
+  // 新增地址 mutation
+  const createAddressMutation = useMutation({
+    mutationFn: (data: any) => trpc.addresses.create.mutate(data),
+    onSuccess: () => {
+      success("地址已新增", 2000);
+      refetch();
+      setShowAddModal(false);
+    },
+    onError: (err: any) => {
+      error(err.message || "無法新增地址", 2000);
+    },
+  });
+
+  // 更新地址 mutation
+  const updateAddressMutation = useMutation({
+    mutationFn: (data: any) => trpc.addresses.update.mutate(data),
+    onSuccess: () => {
+      success("地址已更新", 2000);
+      refetch();
+      setShowAddModal(false);
+    },
+    onError: (err: any) => {
+      error(err.message || "無法更新地址", 2000);
+    },
+  });
+
+  // 刪除地址 mutation
+  const deleteAddressMutation = useMutation({
+    mutationFn: (id: number) => trpc.addresses.delete.mutate({ id }),
+    onSuccess: () => {
+      success("地址已刪除", 2000);
+      refetch();
+    },
+    onError: (err: any) => {
+      error(err.message || "無法刪除地址", 2000);
+    },
+  });
+
+  // 設定預設地址 mutation
+  const setDefaultMutation = useMutation({
+    mutationFn: (id: number) => trpc.addresses.setDefault.mutate({ id }),
+    onSuccess: () => {
+      refetch();
+    },
+    onError: (err: any) => {
+      error(err.message || "無法設定預設地址", 2000);
+    },
+  });
 
   const handleAddAddress = () => {
     setEditingId(null);
@@ -66,7 +128,7 @@ export default function SavedAddressesScreen() {
       address: address.address,
       city: address.city,
       district: address.district,
-      zipCode: address.zipCode,
+      zipCode: address.zipCode || "",
     });
     setShowAddModal(true);
   };
@@ -77,64 +139,51 @@ export default function SavedAddressesScreen() {
       return;
     }
 
+    setSaving(true);
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+
     try {
-      setSaving(true);
-      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-
       if (editingId) {
-        // 編輯現有地址
-        setAddresses(
-          addresses.map((addr) =>
-            addr.id === editingId
-              ? { ...addr, ...formData }
-              : addr
-          )
-        );
-        Alert.alert("成功", "地址已更新");
-      } else {
-        // 新增地址
-        const newAddress: Address = {
-          id: Date.now().toString(),
+        await updateAddressMutation.mutateAsync({
+          id: editingId,
           ...formData,
-          isDefault: addresses.length === 0,
-        };
-        setAddresses([...addresses, newAddress]);
-        Alert.alert("成功", "地址已新增");
+        });
+      } else {
+        await createAddressMutation.mutateAsync(formData);
       }
-
-      setShowAddModal(false);
-    } catch (error) {
-      Alert.alert("錯誤", "無法保存地址，請重試");
     } finally {
       setSaving(false);
     }
   };
 
-  const handleDeleteAddress = (id: string) => {
+  const handleDeleteAddress = (id: number) => {
     Alert.alert("確認刪除", "確定要刪除此地址嗎？", [
       { text: "取消", onPress: () => {} },
       {
         text: "刪除",
         onPress: () => {
-          setAddresses(addresses.filter((addr) => addr.id !== id));
-          Alert.alert("成功", "地址已刪除");
+          deleteAddressMutation.mutate(id);
         },
         style: "destructive",
       },
     ]);
   };
 
-  const handleSetDefault = (id: string) => {
-    setAddresses(
-      addresses.map((addr) => ({
-        ...addr,
-        isDefault: addr.id === id,
-      }))
-    );
+  const handleSetDefault = (id: number) => {
+    setDefaultMutation.mutate(id);
   };
 
   return (
     <ScreenContainer className="p-0">
+      {/* Toast Container */}
+      {toasts.map((toast) => (
+        <Toast
+          key={toast.id}
+          message={toast}
+          onDismiss={dismiss}
+        />
+      ))}
+
       {/* Header */}
       <View className="bg-white px-4 py-3 flex-row items-center justify-between border-b border-border">
         <View className="flex-row items-center gap-2">
@@ -150,7 +199,11 @@ export default function SavedAddressesScreen() {
         </TouchableOpacity>
       </View>
 
-      {addresses.length === 0 ? (
+      {isLoading ? (
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
+      ) : addresses.length === 0 ? (
         <View className="flex-1 items-center justify-center px-6 gap-4">
           <MaterialIcons name="location-off" size={48} color={colors.muted} />
           <Text className="text-lg font-bold text-foreground">
@@ -177,7 +230,7 @@ export default function SavedAddressesScreen() {
                     {address.phone}
                   </Text>
                 </View>
-                {address.isDefault && (
+                {address.isDefault === 1 && (
                   <View className="bg-primary px-2 py-1 rounded">
                     <Text className="text-xs font-bold text-white">
                       預設
@@ -194,22 +247,24 @@ export default function SavedAddressesScreen() {
               </Text>
 
               <View className="flex-row gap-2">
-                {!address.isDefault && (
+                {address.isDefault === 0 && (
                   <TouchableOpacity
                     onPress={() => handleSetDefault(address.id)}
+                    disabled={setDefaultMutation.isPending}
                     className="flex-1 bg-primary/10 rounded-lg py-2 items-center"
                   >
                     <Text className="text-sm font-semibold text-primary">
-                      設為預設
+                      {setDefaultMutation.isPending ? "設定中..." : "設為預設"}
                     </Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity
                   onPress={() => handleDeleteAddress(address.id)}
+                  disabled={deleteAddressMutation.isPending}
                   className="flex-1 bg-error/10 rounded-lg py-2 items-center"
                 >
                   <Text className="text-sm font-semibold text-error">
-                    刪除
+                    {deleteAddressMutation.isPending ? "刪除中..." : "刪除"}
                   </Text>
                 </TouchableOpacity>
               </View>

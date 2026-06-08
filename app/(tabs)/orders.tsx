@@ -1,56 +1,43 @@
-import { ScrollView, Text, View, TouchableOpacity, FlatList, RefreshControl, ActivityIndicator } from "react-native";
-import { useState } from "react";
+import React, { useState, useCallback } from "react";
+import { ScrollView, Text, View, TouchableOpacity, RefreshControl, ActivityIndicator, FlatList } from "react-native";
 import { useRouter } from "expo-router";
-import { ScreenContainer } from "@/components/screen-container";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import { useQuery } from "@tanstack/react-query";
+
+import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
+import { trpc } from "@/lib/trpc";
 
-/**
- * Orders Screen
- *
- * 顯示使用者的訂單列表與訂單詳情
- */
+type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
 
-type OrderStatus = "pending" | "shipped" | "delivered" | "cancelled";
-
-interface Order {
-  id: string;
-  orderNumber: string;
-  items: Array<{
-    name: string;
-    quantity: number;
-    price: number;
-  }>;
-  totalAmount: number;
-  status: OrderStatus;
-  createdAt: string;
-  trackingNumber?: string;
+interface OrderItem {
+  id: number;
+  productId: number;
+  quantity: number;
+  price: number;
+  productName: string | null;
+  productImage: string | null;
 }
 
-const MOCK_ORDERS: Order[] = [
-  {
-    id: "1",
-    orderNumber: "ORD-20260608-001",
-    items: [{ name: "商品 A", quantity: 1, price: 299 }],
-    totalAmount: 299,
-    status: "shipped",
-    createdAt: "2026-06-08",
-    trackingNumber: "123456789",
-  },
-  {
-    id: "2",
-    orderNumber: "ORD-20260607-001",
-    items: [{ name: "商品 B", quantity: 2, price: 150 }],
-    totalAmount: 300,
-    status: "delivered",
-    createdAt: "2026-06-07",
-  },
-];
+interface Order {
+  id: number;
+  userId: number;
+  orderNumber: string;
+  totalAmount: number;
+  status: OrderStatus;
+  paymentMethod: string | null;
+  shippingAddress: string | null;
+  notes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  items: OrderItem[];
+}
 
 const getStatusLabel = (status: OrderStatus): string => {
   const labels: Record<OrderStatus, string> = {
-    pending: "待出貨",
+    pending: "待確認",
+    confirmed: "已確認",
     shipped: "已出貨",
     delivered: "已完成",
     cancelled: "已取消",
@@ -61,6 +48,7 @@ const getStatusLabel = (status: OrderStatus): string => {
 const getStatusColor = (status: OrderStatus, colors: any): string => {
   const colorMap: Record<OrderStatus, string> = {
     pending: colors.warning,
+    confirmed: colors.primary,
     shipped: colors.primary,
     delivered: colors.success,
     cancelled: colors.error,
@@ -81,33 +69,111 @@ function LoginPromptComponent() {
         </Text>
         <TouchableOpacity
           onPress={() => router.push("/login")}
-          className="bg-primary px-6 py-3 rounded-lg mt-4"
+          className="bg-primary rounded-lg px-8 py-3 mt-4"
         >
-          <Text className="text-white font-semibold">前往登入</Text>
+          <Text className="text-white font-bold text-center">前往登入</Text>
         </TouchableOpacity>
       </View>
     </ScreenContainer>
   );
 }
 
+function OrderCard({ order, colors }: { order: Order; colors: any }) {
+  const statusColor = getStatusColor(order.status, colors);
+  const statusLabel = getStatusLabel(order.status);
+  const totalPrice = order.totalAmount / 100; // 轉換為元
+
+  return (
+    <View className="mx-4 mb-3 bg-surface rounded-lg p-4 border border-border">
+      {/* Order Header */}
+      <View className="flex-row items-center justify-between mb-3">
+        <Text className="text-sm font-semibold text-muted">
+          {order.orderNumber}
+        </Text>
+        <View
+          style={{ backgroundColor: statusColor }}
+          className="px-2 py-1 rounded"
+        >
+          <Text className="text-xs font-bold text-white">
+            {statusLabel}
+          </Text>
+        </View>
+      </View>
+
+      {/* Order Items */}
+      <View className="mb-3 gap-2">
+        {order.items.map((item) => (
+          <View key={item.id} className="flex-row items-center justify-between">
+            <Text className="text-sm text-foreground flex-1">
+              {item.productName || "未知商品"}
+            </Text>
+            <Text className="text-sm text-muted">
+              x{item.quantity}
+            </Text>
+            <Text className="text-sm font-semibold text-foreground ml-2">
+              ${(item.price / 100).toFixed(2)}
+            </Text>
+          </View>
+        ))}
+      </View>
+
+      {/* Order Footer */}
+      <View className="pt-3 border-t border-border flex-row items-center justify-between">
+        <View>
+          <Text className="text-xs text-muted">
+            訂單日期：{new Date(order.createdAt).toLocaleDateString("zh-TW")}
+          </Text>
+          <Text className="text-sm font-bold text-foreground mt-1">
+            總金額：${totalPrice.toFixed(2)}
+          </Text>
+        </View>
+        <MaterialIcons name="chevron-right" size={24} color={colors.muted} />
+      </View>
+    </View>
+  );
+}
+
 export default function OrdersScreen() {
   const colors = useColors();
   const { user, isAuthenticated, loading } = useAuth();
-  const [refreshing, setRefreshing] = useState(false);
-  const [selectedStatus, setSelectedStatus] = useState<OrderStatus | "all">("all");
+  const [page, setPage] = useState(1);
+  const [allOrders, setAllOrders] = useState<Order[]>([]);
 
-  const onRefresh = () => {
-    setRefreshing(true);
-    // TODO: 實現訂單查詢 API
-    setTimeout(() => setRefreshing(false), 1000);
-  };
+  // 獲取訂單列表
+  const { data, isLoading, refetch, isFetchingNextPage } = useQuery({
+    queryKey: ["orders", page],
+    queryFn: async () => {
+      return await trpc.orders.list.query({
+        page,
+        pageSize: 10,
+      });
+    },
+    enabled: isAuthenticated && !loading,
+  });
 
-  const filteredOrders =
-    selectedStatus === "all"
-      ? MOCK_ORDERS
-      : MOCK_ORDERS.filter((order) => order.status === selectedStatus);
+  // 當新數據到達時，合併到列表中
+  React.useEffect(() => {
+    if (data?.orders) {
+      if (page === 1) {
+        setAllOrders(data.orders);
+      } else {
+        setAllOrders((prev) => [...prev, ...data.orders]);
+      }
+    }
+  }, [data, page]);
 
-  // Show loading indicator while checking authentication
+  const handleRefresh = useCallback(() => {
+    setPage(1);
+    setAllOrders([]);
+    refetch();
+  }, [refetch]);
+
+  const handleLoadMore = useCallback(() => {
+    if (data?.pagination && page < data.pagination.totalPages) {
+      setPage((prev) => prev + 1);
+    }
+  }, [data?.pagination, page]);
+
   if (loading) {
     return (
       <ScreenContainer className="items-center justify-center">
@@ -116,123 +182,78 @@ export default function OrdersScreen() {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !user) {
     return <LoginPromptComponent />;
   }
 
+  if (isLoading && allOrders.length === 0) {
+    return (
+      <ScreenContainer className="items-center justify-center">
+        <ActivityIndicator size="large" color={colors.primary} />
+      </ScreenContainer>
+    );
+  }
+
+  const hasMorePages = data?.pagination && page < data.pagination.totalPages;
+
   return (
     <ScreenContainer className="p-0">
-      <View className="flex-1">
-        {/* Header */}
-        <View className="bg-surface border-b border-border px-6 py-4">
-          <Text className="text-2xl font-bold text-foreground">我的訂單</Text>
-        </View>
+      {/* Header */}
+      <View className="bg-white px-4 py-3 border-b border-border">
+        <Text className="text-lg font-bold text-foreground">我的訂單</Text>
+      </View>
 
-        {/* Status Filter */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="bg-background border-b border-border"
-          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 8 }}
-        >
-          {(["all", "pending", "shipped", "delivered", "cancelled"] as const).map(
-            (status) => (
+      {allOrders.length === 0 ? (
+        <View className="flex-1 items-center justify-center px-6 gap-4">
+          <MaterialIcons name="shopping-bag" size={48} color={colors.muted} />
+          <Text className="text-lg font-bold text-foreground">
+            還沒有訂單
+          </Text>
+          <Text className="text-sm text-muted text-center">
+            開始購物，建立您的第一個訂單
+          </Text>
+        </View>
+      ) : (
+        <FlatList
+          data={allOrders}
+          keyExtractor={(item) => item.id.toString()}
+          renderItem={({ item }) => (
+            <OrderCard order={item} colors={colors} />
+          )}
+          contentContainerStyle={{ paddingVertical: 12 }}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading && page === 1}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+            />
+          }
+          onEndReached={handleLoadMore}
+          onEndReachedThreshold={0.5}
+          ListFooterComponent={
+            isFetchingNextPage ? (
+              <View className="py-4 items-center">
+                <ActivityIndicator size="small" color={colors.primary} />
+              </View>
+            ) : hasMorePages ? (
               <TouchableOpacity
-                key={status}
-                onPress={() => setSelectedStatus(status)}
-                className={`px-4 py-2 rounded-full border ${
-                  selectedStatus === status
-                    ? "bg-primary border-primary"
-                    : "bg-surface border-border"
-                }`}
+                onPress={handleLoadMore}
+                className="mx-4 mb-4 bg-primary/10 rounded-lg py-3 items-center"
               >
-                <Text
-                  className={`font-semibold text-sm ${
-                    selectedStatus === status ? "text-white" : "text-foreground"
-                  }`}
-                >
-                  {status === "all" ? "全部" : getStatusLabel(status as OrderStatus)}
+                <Text className="text-sm font-semibold text-primary">
+                  載入更多
                 </Text>
               </TouchableOpacity>
-            )
-          )}
-        </ScrollView>
-
-        {/* Orders List */}
-        {filteredOrders.length > 0 ? (
-          <FlatList
-            data={filteredOrders}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TouchableOpacity className="bg-surface border-b border-border p-4 gap-3 active:opacity-70">
-                {/* Order Header */}
-                <View className="flex-row justify-between items-start">
-                  <View className="flex-1 gap-1">
-                    <Text className="text-sm font-semibold text-muted">
-                      訂單號: {item.orderNumber}
-                    </Text>
-                    <Text className="text-xs text-muted">{item.createdAt}</Text>
-                  </View>
-                  <View
-                    style={{ backgroundColor: getStatusColor(item.status, colors) + "20" }}
-                    className="px-3 py-1 rounded-full"
-                  >
-                    <Text
-                      style={{ color: getStatusColor(item.status, colors) }}
-                      className="text-xs font-semibold"
-                    >
-                      {getStatusLabel(item.status)}
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Items Summary */}
-                <View className="gap-2">
-                  {item.items.map((product, idx) => (
-                    <Text key={idx} className="text-sm text-foreground">
-                      {product.name} × {product.quantity}
-                    </Text>
-                  ))}
-                </View>
-
-                {/* Tracking Info */}
-                {item.trackingNumber && (
-                  <View className="flex-row items-center gap-2 pt-2 border-t border-border">
-                    <MaterialIcons name="local-shipping" size={16} color={colors.muted} />
-                    <Text className="text-xs text-muted">
-                      追蹤號: {item.trackingNumber}
-                    </Text>
-                  </View>
-                )}
-
-                {/* Total Amount */}
-                <View className="flex-row justify-between items-center pt-2">
-                  <Text className="text-sm text-muted">合計金額</Text>
-                  <Text className="text-lg font-bold text-primary">
-                    NT${item.totalAmount}
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            )}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={colors.primary}
-              />
-            }
-            contentContainerStyle={{ paddingBottom: 20 }}
-          />
-        ) : (
-          <View className="flex-1 items-center justify-center gap-4 px-6">
-            <MaterialIcons name="inbox" size={48} color={colors.muted} />
-            <Text className="text-lg font-semibold text-foreground">沒有訂單</Text>
-            <Text className="text-sm text-muted text-center">
-              您還沒有任何訂單，立即前往購物吧！
-            </Text>
-          </View>
-        )}
-      </View>
+            ) : allOrders.length > 0 ? (
+              <View className="py-4 items-center">
+                <Text className="text-sm text-muted">
+                  已顯示全部訂單
+                </Text>
+              </View>
+            ) : null
+          }
+        />
+      )}
     </ScreenContainer>
   );
 }

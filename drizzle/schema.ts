@@ -137,3 +137,21 @@ export const announcements = mysqlTable("announcements", {
 
 export type Announcement = typeof announcements.$inferSelect;
 export type InsertAnnouncement = typeof announcements.$inferInsert;
+
+// 用戶地址表
+export const addresses = mysqlTable("addresses", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 100 }).notNull(), // 地址標籤（家裡、公司等）
+  phone: varchar("phone", { length: 20 }).notNull(),
+  city: varchar("city", { length: 50 }).notNull(),
+  district: varchar("district", { length: 50 }).notNull(),
+  zipCode: varchar("zipCode", { length: 10 }),
+  address: text("address").notNull(), // 詳細地址
+  isDefault: int("isDefault").default(0), // 是否為預設地址
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Address = typeof addresses.$inferSelect;
+export type InsertAddress = typeof addresses.$inferInsert;
