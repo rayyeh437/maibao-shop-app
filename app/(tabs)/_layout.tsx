@@ -50,6 +50,13 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => <MaterialIcons name="shopping-cart" size={28} color={color} />,
         }}
       />
+      <Tabs.Screen
+        name="wishlist"
+        options={{
+          title: "願望清單",
+          tabBarIcon: ({ color }) => <MaterialIcons name="favorite" size={28} color={color} />,
+        }}
+      />
     </Tabs>
   );
 }

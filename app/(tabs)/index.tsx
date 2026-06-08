@@ -91,6 +91,45 @@ export default function HomeScreen() {
 
           {/* Main Content */}
           <View className="px-6 py-8 gap-6">
+            {/* Featured Products Section with Wishlist */}
+            <View className="gap-3">
+              <Text className="text-lg font-bold text-foreground">精選商品</Text>
+              <View className="gap-3">
+                {/* Product Card 1 */}
+                <View className="bg-surface rounded-lg p-4 border border-border gap-3">
+                  <View className="flex-row gap-3">
+                    <View className="w-20 h-20 bg-background rounded-lg items-center justify-center">
+                      <MaterialIcons name="shopping-bag" size={40} color={colors.muted} />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground text-sm">限定版精靈寶可夢卡牌盒</Text>
+                      <Text className="text-xs text-muted mt-1">預購商品</Text>
+                      <Text className="text-sm text-primary font-bold mt-2">NT$1,299</Text>
+                    </View>
+                    <TouchableOpacity className="p-2">
+                      <MaterialIcons name="favorite-border" size={24} color={colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Product Card 2 */}
+                <View className="bg-surface rounded-lg p-4 border border-border gap-3">
+                  <View className="flex-row gap-3">
+                    <View className="w-20 h-20 bg-background rounded-lg items-center justify-center">
+                      <MaterialIcons name="shopping-bag" size={40} color={colors.muted} />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground text-sm">特別版寶可夢公仔套組</Text>
+                      <Text className="text-xs text-muted mt-1">收藏品</Text>
+                      <Text className="text-sm text-primary font-bold mt-2">NT$899</Text>
+                    </View>
+                    <TouchableOpacity className="p-2">
+                      <MaterialIcons name="favorite" size={24} color={colors.primary} />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            </View>
 
             {/* Footer Section - Why Choose Us & Contact */}
             <View className="bg-gray-50 px-6 py-8 mt-8 gap-8">
