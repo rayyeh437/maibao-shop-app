@@ -1,4 +1,4 @@
-import { ScrollView, Text, View, TouchableOpacity, FlatList, RefreshControl } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, FlatList, RefreshControl, ActivityIndicator } from "react-native";
 import { useState } from "react";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
@@ -68,22 +68,31 @@ const getStatusColor = (status: OrderStatus, colors: any): string => {
   return colorMap[status];
 };
 
-function LoginButtonComponent() {
+function LoginPromptComponent() {
   const router = useRouter();
   const colors = useColors();
   return (
-    <TouchableOpacity
-      onPress={() => router.push("/login")}
-      className="bg-primary px-6 py-3 rounded-lg mt-4"
-    >
-      <Text className="text-white font-semibold">前往登入</Text>
-    </TouchableOpacity>
+    <ScreenContainer className="p-6 items-center justify-center">
+      <View className="gap-4 items-center">
+        <MaterialIcons name="lock-outline" size={48} color={colors.muted} />
+        <Text className="text-lg font-semibold text-foreground">請先登入</Text>
+        <Text className="text-sm text-muted text-center">
+          登入帳戶後即可查看您的訂單
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.push("/login")}
+          className="bg-primary px-6 py-3 rounded-lg mt-4"
+        >
+          <Text className="text-white font-semibold">前往登入</Text>
+        </TouchableOpacity>
+      </View>
+    </ScreenContainer>
   );
 }
 
 export default function OrdersScreen() {
   const colors = useColors();
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, loading } = useAuth();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | "all">("all");
 
@@ -98,19 +107,17 @@ export default function OrdersScreen() {
       ? MOCK_ORDERS
       : MOCK_ORDERS.filter((order) => order.status === selectedStatus);
 
-  if (!isAuthenticated) {
+  // Show loading indicator while checking authentication
+  if (loading) {
     return (
-      <ScreenContainer className="p-6 items-center justify-center">
-        <View className="gap-4 items-center">
-          <MaterialIcons name="lock-outline" size={48} color={colors.muted} />
-          <Text className="text-lg font-semibold text-foreground">請先登入</Text>
-          <Text className="text-sm text-muted text-center">
-            登入帳戶後即可查看您的訂單
-          </Text>
-          <LoginButtonComponent />
-        </View>
+      <ScreenContainer className="items-center justify-center">
+        <ActivityIndicator size="large" color={colors.primary} />
       </ScreenContainer>
     );
+  }
+
+  if (!isAuthenticated) {
+    return <LoginPromptComponent />;
   }
 
   return (

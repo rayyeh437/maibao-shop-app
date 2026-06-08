@@ -21,11 +21,11 @@ interface UserProfile {
 export default function EditProfileScreen() {
   const router = useRouter();
   const colors = useColors();
-  const { session } = useAuthSession();
+  const { session, loading: sessionLoading } = useAuthSession();
   
   const [profile, setProfile] = useState<UserProfile>({
-    name: session?.name || "",
-    email: session?.email || "",
+    name: session?.user?.name || "",
+    email: session?.user?.email || "",
     phone: "",
     address: "",
     city: "",
@@ -37,9 +37,11 @@ export default function EditProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    // 加載用戶現有資料
-    loadUserProfile();
-  }, []);
+    // 等待會話加載完成後再加載用戶資料
+    if (!sessionLoading && session) {
+      loadUserProfile();
+    }
+  }, [sessionLoading, session]);
 
   const loadUserProfile = async () => {
     try {

@@ -135,3 +135,16 @@
   - [x] 新增搜索欄到首頁頂部
   - [x] 新增會員登入按鈕
   - [x] 新增購物車圖示
+
+## 第八階段：認證系統穩定化
+
+- [x] 修復登入狀態保持問題
+  - [x] 統一 AsyncStorage 鍵名 (`auth_session_token` 和 `auth_user`)
+  - [x] 重構 `useAuth` 鉤子以直接讀取 AsyncStorage
+  - [x] 修復 Orders 和 Profile 頁面的認證狀態檢查
+  - [x] 修復 Edit Profile 頁面的會話形狀
+  - [x] 添加加載狀態保護，防止頁面閃爍
+- [ ] 完成後端認證 API 整合
+  - [ ] 驗證登入令牌有效性
+  - [ ] 實現自動令牌刷新機制
+  - [ ] 添加登出 API 端點

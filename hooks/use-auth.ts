@@ -1,7 +1,15 @@
-import * as Api from "@/lib/_core/api";
-import * as Auth from "@/lib/_core/auth";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+// Use the same keys as useAuthSession
+const SESSION_KEY = "auth_session_token";
+const USER_KEY = "auth_user";
+
+export interface User {
+  id: number;
+  email: string;
+  name: string;
+}
 
 type UseAuthOptions = {
   autoFetch?: boolean;
@@ -9,7 +17,7 @@ type UseAuthOptions = {
 
 export function useAuth(options?: UseAuthOptions) {
   const { autoFetch = true } = options ?? {};
-  const [user, setUser] = useState<Auth.User | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
@@ -19,13 +27,23 @@ export function useAuth(options?: UseAuthOptions) {
       setLoading(true);
       setError(null);
 
-      // Check AsyncStorage for cached user (works for both Web and Native)
+      // Check AsyncStorage for cached user using the correct keys
       console.log("[useAuth] Checking AsyncStorage for cached user...");
-      const cachedUser = await Auth.getUserInfo();
-      console.log("[useAuth] Cached user:", cachedUser);
-      if (cachedUser) {
-        console.log("[useAuth] Setting cached user from AsyncStorage");
-        setUser(cachedUser);
+      const token = await AsyncStorage.getItem(SESSION_KEY);
+      const userJson = await AsyncStorage.getItem(USER_KEY);
+
+      console.log("[useAuth] Token:", token ? "exists" : "not found");
+      console.log("[useAuth] User JSON:", userJson ? "exists" : "not found");
+
+      if (token && userJson) {
+        try {
+          const parsedUser = JSON.parse(userJson);
+          console.log("[useAuth] Setting cached user from AsyncStorage:", parsedUser.email);
+          setUser(parsedUser);
+        } catch (parseErr) {
+          console.error("[useAuth] Failed to parse user JSON:", parseErr);
+          setUser(null);
+        }
       } else {
         console.log("[useAuth] No cached user in AsyncStorage");
         setUser(null);
@@ -37,19 +55,21 @@ export function useAuth(options?: UseAuthOptions) {
       setUser(null);
     } finally {
       setLoading(false);
-      console.log("[useAuth] fetchUser completed, loading:", false);
+      console.log("[useAuth] fetchUser completed, loading: false");
     }
   }, []);
 
   const logout = useCallback(async () => {
     try {
-      await Api.logout();
+      console.log("[useAuth] Logging out...");
+      await AsyncStorage.removeItem(SESSION_KEY);
+      await AsyncStorage.removeItem(USER_KEY);
+      setUser(null);
+      setError(null);
+      console.log("[useAuth] Logout completed");
     } catch (err) {
-      console.error("[Auth] Logout API call failed:", err);
-      // Continue with logout even if API call fails
-    } finally {
-      await Auth.removeSessionToken();
-      await Auth.clearUserInfo();
+      console.error("[useAuth] Logout error:", err);
+      // Continue with logout even if storage clear fails
       setUser(null);
       setError(null);
     }
@@ -58,7 +78,7 @@ export function useAuth(options?: UseAuthOptions) {
   const isAuthenticated = useMemo(() => Boolean(user), [user]);
 
   useEffect(() => {
-    console.log("[useAuth] useEffect triggered, autoFetch:", autoFetch, "platform:", Platform.OS);
+    console.log("[useAuth] useEffect triggered, autoFetch:", autoFetch);
     if (autoFetch) {
       fetchUser();
     } else {

@@ -82,7 +82,7 @@ export default function ProfileScreen() {
                 {user.name || "使用者"}
               </Text>
               <Text className="text-sm text-muted">
-                {user.loginMethod || "Manus 帳戶"}
+                本地帳戶
               </Text>
             </View>
           </View>
@@ -101,17 +101,6 @@ export default function ProfileScreen() {
                 </Text>
               </View>
             )}
-
-            {/* Last Signed In */}
-            <View className="bg-surface rounded-lg p-4 gap-2">
-              <View className="flex-row items-center gap-2">
-                <MaterialIcons name="schedule" size={20} color={colors.primary} />
-                <Text className="text-sm text-muted">最後登入</Text>
-              </View>
-              <Text className="text-base font-semibold text-foreground ml-8">
-                {new Date(user.lastSignedIn).toLocaleString("zh-TW")}
-              </Text>
-            </View>
 
             {/* User ID */}
             <View className="bg-surface rounded-lg p-4 gap-2">
