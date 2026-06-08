@@ -1,5 +1,6 @@
 import { ScrollView, Text, View, TouchableOpacity, FlatList, RefreshControl } from "react-native";
 import { useState } from "react";
+import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useColors } from "@/hooks/use-colors";
@@ -67,6 +68,19 @@ const getStatusColor = (status: OrderStatus, colors: any): string => {
   return colorMap[status];
 };
 
+function LoginButtonComponent() {
+  const router = useRouter();
+  const colors = useColors();
+  return (
+    <TouchableOpacity
+      onPress={() => router.push("/login")}
+      className="bg-primary px-6 py-3 rounded-lg mt-4"
+    >
+      <Text className="text-white font-semibold">前往登入</Text>
+    </TouchableOpacity>
+  );
+}
+
 export default function OrdersScreen() {
   const colors = useColors();
   const { user, isAuthenticated } = useAuth();
@@ -93,9 +107,7 @@ export default function OrdersScreen() {
           <Text className="text-sm text-muted text-center">
             登入帳戶後即可查看您的訂單
           </Text>
-          <TouchableOpacity className="bg-primary px-6 py-3 rounded-lg mt-4">
-            <Text className="text-white font-semibold">前往登入</Text>
-          </TouchableOpacity>
+          <LoginButtonComponent />
         </View>
       </ScreenContainer>
     );
