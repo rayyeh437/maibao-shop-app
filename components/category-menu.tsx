@@ -23,6 +23,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   { id: "hot", name: "熱銷排行", icon: "local-fire-department" },
   { id: "sale", name: "限時優惠", icon: "local-offer" },
   { id: "featured", name: "精選推薦", icon: "star" },
+  { id: "preorder", name: "預購商品", icon: "schedule" },
   { id: "accessories", name: "周邊商品", icon: "shopping-bag" },
   { id: "collectibles", name: "收藏品", icon: "collections" },
   { id: "apparel", name: "服飾", icon: "checkroom" },
