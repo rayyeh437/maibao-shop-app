@@ -19,9 +19,8 @@ export default function ShopScreen() {
   const [canGoForward, setCanGoForward] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // TODO: 替換為實際的賣貨便賣場網址
-  // 格式: https://myship.7-11.com.tw/shop/{seller_id}
-  const SHOP_URL = "https://myship.7-11.com.tw/";
+  // 您的賣貨便賣場網址
+  const SHOP_URL = "https://myship.7-11.com.tw/general/detail/GM2511178467088";
 
   const handleGoBack = () => {
     if (canGoBack && webViewRef.current) {
