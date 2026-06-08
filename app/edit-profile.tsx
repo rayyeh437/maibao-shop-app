@@ -29,6 +29,10 @@ export default function EditProfileScreen() {
   const { user, loading: authLoading } = useAuth();
   const { toasts, dismiss, success, error: showError } = useToast();
   
+  // Use tRPC mutations
+  const updateProfileMutation = trpc.auth.updateProfile.useMutation();
+  const createAddressMutation = trpc.addresses.create.useMutation();
+  
   const [profile, setProfile] = useState<UserProfile>({
     name: user?.name || "",
     email: user?.email || "",
@@ -91,25 +95,30 @@ export default function EditProfileScreen() {
         throw new Error("User ID not found");
       }
 
-      // 使用 tRPC 客戶端更新個人資料
-      const updateResult = await trpc.auth.updateProfile.mutate({
+      // 詳細記錄要發送的數據
+      const updateData = {
         name: profile.name,
         phone: profile.phone || undefined,
         address: profile.address || undefined,
         city: profile.city || undefined,
         district: profile.district || undefined,
         zipCode: profile.zipCode || undefined,
-      });
+      };
+      console.log("[EditProfile] Sending update data:", updateData);
+
+      // 使用 tRPC mutation 更新個人資料
+      const updateResult = await updateProfileMutation.mutateAsync(updateData);
+      console.log("[EditProfile] Update result:", updateResult);
 
       if (!updateResult?.success) {
-        throw new Error("Failed to update profile");
+        throw new Error("Failed to update profile: " + JSON.stringify(updateResult));
       }
 
-      // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
+      // 如果填寶了地址，將其添加到儲存的地址列表並設管預設
       if (profile.address && profile.city && profile.district) {
         try {
           // 使用 tRPC 建立地址
-          await trpc.addresses.create.mutate({
+          await createAddressMutation.mutateAsync({
             name: "個人資料地址",
             phone: profile.phone || "",
             address: profile.address,
