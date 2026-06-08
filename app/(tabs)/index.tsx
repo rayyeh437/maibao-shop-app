@@ -104,7 +104,15 @@ export default function HomeScreen() {
               <Text className="text-lg font-bold text-foreground">精選商品</Text>
               <View className="gap-3">
                 {/* Product Card 1 - Preorder */}
-                <View className="bg-surface rounded-lg p-4 border border-border gap-3">
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push({
+                      pathname: "/product-detail",
+                      params: { productId: "1" },
+                    })
+                  }
+                  className="bg-surface rounded-lg p-4 border border-border gap-3"
+                >
                   <View className="flex-row gap-3">
                     <View className="w-20 h-20 bg-background rounded-lg items-center justify-center">
                       <MaterialIcons name="shopping-bag" size={40} color={colors.muted} />
@@ -121,10 +129,18 @@ export default function HomeScreen() {
                   <TouchableOpacity className="bg-primary rounded-lg py-2 items-center">
                     <Text className="text-white font-semibold text-sm">加入預購購物車</Text>
                   </TouchableOpacity>
-                </View>
+                </TouchableOpacity>
 
                 {/* Product Card 2 - Regular Product */}
-                <View className="bg-surface rounded-lg p-4 border border-border gap-3">
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push({
+                      pathname: "/product-detail",
+                      params: { productId: "2" },
+                    })
+                  }
+                  className="bg-surface rounded-lg p-4 border border-border gap-3"
+                >
                   <View className="flex-row gap-3">
                     <View className="w-20 h-20 bg-background rounded-lg items-center justify-center">
                       <MaterialIcons name="shopping-bag" size={40} color={colors.muted} />
@@ -144,7 +160,7 @@ export default function HomeScreen() {
                   >
                     <Text className="text-white font-semibold text-sm">前往購買</Text>
                   </TouchableOpacity>
-                </View>
+                </TouchableOpacity>
               </View>
             </View>
 
