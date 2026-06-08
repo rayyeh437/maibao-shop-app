@@ -103,7 +103,6 @@ describe("auth.updateProfile", () => {
     const caller = appRouter.createCaller(ctx);
 
     const result = await caller.auth.updateProfile({
-      userId: testUserId,
       name: "Updated Name",
       phone: "0912345678",
       address: "123 Main St",
@@ -139,14 +138,12 @@ describe("auth.updateProfile", () => {
 
     // First, set some initial values
     await caller.auth.updateProfile({
-      userId: testUserId,
       name: "Initial Name",
       phone: "0911111111",
     });
 
     // Then update only the name
     const result = await caller.auth.updateProfile({
-      userId: testUserId,
       name: "New Name",
     });
 

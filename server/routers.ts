@@ -1,7 +1,7 @@
 import { COOKIE_NAME } from "../shared/const.js";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import { adminRouter } from "./routers/admin";
 import { authRouter } from "./routers/auth";
 import { emailRouter } from "./routers/email";
@@ -55,10 +55,9 @@ export const appRouter = router({
           zipCode: user.zipCode,
         };
       }),
-    updateProfile: publicProcedure
+    updateProfile: protectedProcedure
       .input(
         z.object({
-          userId: z.number(),
           name: z.string().optional(),
           phone: z.string().optional(),
           address: z.string().optional(),
@@ -67,16 +66,18 @@ export const appRouter = router({
           zipCode: z.string().optional(),
         })
       )
-      .mutation(async ({ input }) => {
+      .mutation(async ({ input, ctx }) => {
         const db = await getDb();
         if (!db) throw new Error("Database not available");
 
-        const { userId, ...updateData } = input;
+        if (!ctx.user) {
+          throw new Error("User not authenticated");
+        }
 
         await db
           .update(users)
-          .set(updateData)
-          .where(eq(users.id, userId));
+          .set(input)
+          .where(eq(users.id, ctx.user.id));
 
         return { success: true };
       }),

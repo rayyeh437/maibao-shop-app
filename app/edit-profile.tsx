@@ -93,7 +93,6 @@ export default function EditProfileScreen() {
 
       // 使用 tRPC 客戶端更新個人資料
       const updateResult = await trpc.auth.updateProfile.mutate({
-        userId: user.id,
         name: profile.name,
         phone: profile.phone || undefined,
         address: profile.address || undefined,
