@@ -144,10 +144,7 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            {/* CTA Button */}
-            <TouchableOpacity className="bg-primary rounded-lg py-4 items-center mt-4">
-              <Text className="text-white font-bold text-lg">立即購物</Text>
-            </TouchableOpacity>
+
           </View>
         </View>
       </ScrollView>
