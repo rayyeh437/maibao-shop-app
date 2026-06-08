@@ -71,7 +71,7 @@ export default function EditProfileScreen() {
     }
   };
 
-    const handleSaveProfile = async () => {
+  const handleSaveProfile = async () => {
     // 驗證必填字段
     if (!profile.name.trim()) {
       Alert.alert("驗證錯誤", "請輸入姓名");
