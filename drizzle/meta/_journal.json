@@ -15,6 +15,13 @@
       "when": 1780890460700,
       "tag": "0001_graceful_mandarin",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1780911682146,
+      "tag": "0002_spooky_wallow",
+      "breakpoints": true
     }
   ]
 }

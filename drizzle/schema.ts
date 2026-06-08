@@ -12,11 +12,25 @@ export const users = mysqlTable("users", {
    */
   id: int("id").autoincrement().primaryKey(),
   /** Manus OAuth identifier (openId) returned from the OAuth callback. Unique per user. */
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
+  openId: varchar("openId", { length: 64 }).unique(),
   name: text("name"),
-  email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
+  email: varchar("email", { length: 320 }).unique(),
+  /** 本地帳戶密碼（加密存儲） */
+  passwordHash: varchar("passwordHash", { length: 255 }),
+  /** 登入方式：local、google、facebook */
+  loginMethod: varchar("loginMethod", { length: 64 }).default("local").notNull(),
+  /** Google OAuth ID */
+  googleId: varchar("googleId", { length: 255 }).unique(),
+  /** Facebook OAuth ID */
+  facebookId: varchar("facebookId", { length: 255 }).unique(),
+  /** 用戶頭像 URL */
+  avatar: varchar("avatar", { length: 500 }),
+  /** 用戶角色 */
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  /** 帳戶是否已驗證 */
+  isVerified: int("isVerified").default(0),
+  /** 帳戶是否被禁用 */
+  isDisabled: int("isDisabled").default(0),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
