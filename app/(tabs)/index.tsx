@@ -38,24 +38,21 @@ export default function HomeScreen() {
 
   return (
     <ScreenContainer className="p-0">
+      {/* Header with Logo */}
+      <View className="bg-white px-4 py-3 flex-row items-center border-b border-border">
+        <Image
+          source={require("@/assets/images/icon.png")}
+          style={{ width: 40, height: 40 }}
+          resizeMode="contain"
+        />
+      </View>
+
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1">
           {/* Brand Tagline Section */}
           <View className="bg-gradient-to-r from-primary to-secondary px-6 py-3">
             <Text className="text-white text-center font-semibold text-sm">
               ⚡ 快速出貨 • 安心購物 • 貨到付款 ⚡
-            </Text>
-          </View>
-
-          {/* Logo and Hero Section */}
-          <View className="bg-white px-6 pt-8 pb-6 items-center gap-3">
-            <Image
-              source={require("@/assets/images/icon.png")}
-              style={{ width: 120, height: 120 }}
-              resizeMode="contain"
-            />
-            <Text className="text-lg text-foreground text-center font-semibold">
-              夢開始的地方
             </Text>
           </View>
 
