@@ -6,7 +6,7 @@ import * as Haptics from "expo-haptics";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
-import { useAuthSession } from "@/hooks/use-auth-session";
+import { useAuth } from "@/hooks/use-auth";
 
 interface UserProfile {
   name: string;
@@ -21,11 +21,11 @@ interface UserProfile {
 export default function EditProfileScreen() {
   const router = useRouter();
   const colors = useColors();
-  const { session, loading: sessionLoading } = useAuthSession();
+  const { user, loading: authLoading } = useAuth();
   
   const [profile, setProfile] = useState<UserProfile>({
-    name: session?.user?.name || "",
-    email: session?.user?.email || "",
+    name: user?.name || "",
+    email: user?.email || "",
     phone: "",
     address: "",
     city: "",
@@ -37,39 +37,29 @@ export default function EditProfileScreen() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    // 等待會話加載完成後再加載用戶資料
-    if (!sessionLoading && session) {
+    // 等待用戶數據加載完成後再加載用戶資料
+    if (!authLoading && user) {
       loadUserProfile();
     }
-  }, [sessionLoading, session]);
+  }, [authLoading, user]);
 
   const loadUserProfile = async () => {
     try {
       setLoading(true);
-      // 從 API 加載用戶資料
-      const response = await fetch("https://3000-i4bwmdj54jdwtfkleqhnb-abb90cae.sg1.manus.computer/api/auth/profile", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
+      // 使用用戶數據初始化表單
+      if (user) {
         setProfile({
-          name: data.name || "",
-          email: data.email || "",
-          phone: data.phone || "",
-          address: data.address || "",
-          city: data.city || "",
-          district: data.district || "",
-          zipCode: data.zipCode || "",
+          name: user.name || "",
+          email: user.email || "",
+          phone: "",
+          address: "",
+          city: "",
+          district: "",
+          zipCode: "",
         });
       }
     } catch (error) {
       console.error("[EditProfile] Error loading profile:", error);
-      // 使用本地會話數據作為備份
     } finally {
       setLoading(false);
     }
@@ -115,7 +105,7 @@ export default function EditProfileScreen() {
     }
   };
 
-  if (loading) {
+  if (authLoading || loading) {
     return (
       <ScreenContainer className="items-center justify-center">
         <ActivityIndicator size="large" color={colors.primary} />
