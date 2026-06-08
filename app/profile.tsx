@@ -89,19 +89,6 @@ export default function ProfileScreen() {
 
           {/* User Info */}
           <View className="gap-4">
-            {/* Email */}
-            {user.email && (
-              <View className="bg-surface rounded-lg p-4 gap-2">
-                <View className="flex-row items-center gap-2">
-                  <MaterialIcons name="email" size={20} color={colors.primary} />
-                  <Text className="text-sm text-muted">電子郵件</Text>
-                </View>
-                <Text className="text-base font-semibold text-foreground ml-8">
-                  {user.email}
-                </Text>
-              </View>
-            )}
-
             {/* User ID */}
             <View className="bg-surface rounded-lg p-4 gap-2">
               <View className="flex-row items-center gap-2">
