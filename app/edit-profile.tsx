@@ -102,7 +102,7 @@ export default function EditProfileScreen() {
         zipCode: profile.zipCode || undefined,
       });
 
-      if (!updateResult.success) {
+      if (!updateResult?.success) {
         throw new Error("Failed to update profile");
       }
 
