@@ -53,7 +53,7 @@ export default function SavedAddressesScreen() {
   });
 
   useEffect(() => {
-    if (addressList) {
+    if (addressList !== undefined) {
       setAddresses(addressList);
       setIsLoading(false);
     }
