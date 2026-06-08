@@ -49,7 +49,7 @@ export default function HomeScreen() {
       <View className="bg-white px-4 py-3 flex-row items-center justify-between border-b border-border">
         <Image
           source={require("@/assets/images/icon.png")}
-          style={{ width: 90, height: 90 }}
+          style={{ width: 80, height: 80 }}
           resizeMode="contain"
         />
         {/* Profile Button */}
