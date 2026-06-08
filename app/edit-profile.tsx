@@ -92,7 +92,7 @@ export default function EditProfileScreen() {
       }
 
       const apiBaseUrl = getApiBaseUrl();
-      const response = await fetch(`${apiBaseUrl}/trpc/auth.updateProfile`, {
+      const response = await fetch(`${apiBaseUrl}/api/trpc/auth.updateProfile`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -119,7 +119,7 @@ export default function EditProfileScreen() {
       if (profile.address && profile.city && profile.district) {
         try {
           // 使用 tRPC 建立地址
-          const addressResponse = await fetch(`${apiBaseUrl}/trpc/addresses.create`, {
+          const addressResponse = await fetch(`${apiBaseUrl}/api/trpc/addresses.create`, {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
