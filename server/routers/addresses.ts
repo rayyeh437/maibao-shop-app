@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { publicProcedure, router } from "@/server/_core/trpc";
-import { getDb } from "@/server/db";
-import { addresses } from "@/drizzle/schema";
+import { publicProcedure, router } from "../_core/trpc";
+import { getDb } from "../db";
+import { addresses } from "../../drizzle/schema";
 import { eq, and } from "drizzle-orm";
 
 const addressInput = z.object({

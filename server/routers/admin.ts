@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { publicProcedure, router } from "@/server/_core/trpc";
-import { getDb } from "@/server/db";
+import { publicProcedure, router } from "../_core/trpc";
+import { getDb } from "../db";
 import {
   categories,
   products,
@@ -11,7 +11,7 @@ import {
   type InsertProduct,
   type InsertCarousel,
   type InsertAnnouncement,
-} from "@/drizzle/schema";
+} from "../../drizzle/schema";
 import { eq, desc } from "drizzle-orm";
 
 // 驗證用戶是否為管理員

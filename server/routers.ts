@@ -10,7 +10,7 @@ import { ordersRouter } from "./routers/orders";
 import { productsRouter } from "./routers/products";
 import { z } from "zod";
 import { getDb } from "./db";
-import { users } from "@/drizzle/schema";
+import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
 
 export const appRouter = router({
