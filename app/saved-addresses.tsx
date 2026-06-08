@@ -213,6 +213,14 @@ export default function SavedAddressesScreen() {
           <Text className="text-sm text-muted text-center">
             點擊右上角的 + 按鈕新增您的收貨地址
           </Text>
+          <TouchableOpacity
+            onPress={() => setShowAddModal(true)}
+            className="mt-4 bg-primary px-6 py-3 rounded-full"
+          >
+            <Text className="text-white font-semibold text-center">
+              立即新增地址
+            </Text>
+          </TouchableOpacity>
         </View>
       ) : (
         <ScrollView contentContainerStyle={{ paddingVertical: 12 }}>
