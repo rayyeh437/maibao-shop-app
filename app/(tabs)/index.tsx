@@ -4,7 +4,6 @@ import { useRouter } from "expo-router";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Carousel, type CarouselItem } from "@/components/carousel";
-import { Header } from "@/components/header";
 import { CategoryMenu, DEFAULT_CATEGORIES } from "@/components/category-menu";
 
 // 輪播圖片數據 - 可替換為您的實際圖片
@@ -34,30 +33,11 @@ export default function HomeScreen() {
   const [selectedCategory, setSelectedCategory] = useState("all");
 
   const handleCarouselPress = () => {
-    router.push("/(tabs)/shop" as any);
-  };
-
-  const handleSearch = (query: string) => {
-    router.push(`/(tabs)/search?query=${encodeURIComponent(query)}` as any);
-  };
-
-  const handleProfilePress = () => {
-    router.push("/(tabs)/profile" as any);
-  };
-
-  const handleCartPress = () => {
-    // TODO: 導向購物車頁面
+    // 輪播圖片點擊時的操作
   };
 
   return (
     <ScreenContainer className="p-0">
-      {/* Header */}
-      <Header
-        onSearch={handleSearch}
-        onProfilePress={handleProfilePress}
-        onCartPress={handleCartPress}
-      />
-
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1">
           {/* Brand Tagline Section */}
@@ -100,64 +80,62 @@ export default function HomeScreen() {
           {/* Main Content */}
           <View className="px-6 py-8 gap-6">
             {/* Features Section */}
-            <View className="gap-4">
-              <Text className="text-2xl font-bold text-foreground">為什麼選擇 SIMENG？</Text>
-
-              {/* Feature Card 1 */}
-              <View className="bg-surface rounded-2xl p-5 border border-border gap-3">
-                <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-full bg-primary items-center justify-center">
-                    <Text className="text-white text-lg font-bold">✓</Text>
+            <View className="gap-3">
+              <Text className="text-2xl font-bold text-foreground">
+                為什麼選擇 SIMENG？
+              </Text>
+              <View className="gap-3">
+                {/* Feature 1 */}
+                <View className="flex-row gap-4 items-start">
+                  <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                    <Text className="text-2xl">📦</Text>
                   </View>
-                  <Text className="text-lg font-semibold text-foreground flex-1">貨到付款</Text>
-                </View>
-                <Text className="text-sm text-muted ml-13">
-                  收到商品後再付款，安全又放心
-                </Text>
-              </View>
-
-              {/* Feature Card 2 */}
-              <View className="bg-surface rounded-2xl p-5 border border-border gap-3">
-                <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-full bg-primary items-center justify-center">
-                    <Text className="text-white text-lg font-bold">⚡</Text>
+                  <View className="flex-1">
+                    <Text className="font-semibold text-foreground mb-1">
+                      貨到付款
+                    </Text>
+                    <Text className="text-sm text-muted">
+                      收到商品後再付款，安心又放心
+                    </Text>
                   </View>
-                  <Text className="text-lg font-semibold text-foreground flex-1">超低運費</Text>
                 </View>
-                <Text className="text-sm text-muted ml-13">
-                  7-11 店到店運費只要 35 元起
-                </Text>
-              </View>
 
-              {/* Feature Card 3 */}
-              <View className="bg-surface rounded-2xl p-5 border border-border gap-3">
-                <View className="flex-row items-center gap-3">
-                  <View className="w-10 h-10 rounded-full bg-primary items-center justify-center">
-                    <Text className="text-white text-lg font-bold">🛡</Text>
+                {/* Feature 2 */}
+                <View className="flex-row gap-4 items-start">
+                  <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                    <Text className="text-2xl">🚚</Text>
                   </View>
-                  <Text className="text-lg font-semibold text-foreground flex-1">安全交易</Text>
+                  <View className="flex-1">
+                    <Text className="font-semibold text-foreground mb-1">
+                      快速出貨
+                    </Text>
+                    <Text className="text-sm text-muted">
+                      訂單快速處理，最快當日出貨
+                    </Text>
+                  </View>
                 </View>
-                <Text className="text-sm text-muted ml-13">
-                  7-11 賣貨便平台保障，交易有保障
-                </Text>
+
+                {/* Feature 3 */}
+                <View className="flex-row gap-4 items-start">
+                  <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
+                    <Text className="text-2xl">✅</Text>
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-semibold text-foreground mb-1">
+                      品質保證
+                    </Text>
+                    <Text className="text-sm text-muted">
+                      精選商品，品質有保障
+                    </Text>
+                  </View>
+                </View>
               </View>
             </View>
 
             {/* CTA Button */}
-            <TouchableOpacity
-              onPress={() => router.push("/(tabs)/shop" as any)}
-              className="bg-gradient-to-r from-primary to-secondary rounded-2xl py-4 items-center active:opacity-80"
-            >
+            <TouchableOpacity className="bg-primary rounded-lg py-4 items-center mt-4">
               <Text className="text-white font-bold text-lg">立即購物</Text>
             </TouchableOpacity>
-
-            {/* Info Section */}
-            <View className="bg-surface rounded-2xl p-5 border border-border gap-3">
-              <Text className="text-base font-semibold text-foreground">💡 小提示</Text>
-              <Text className="text-sm text-muted leading-relaxed">
-                登入帳戶可以查看訂單狀態、接收推播通知，以及管理您的個人資訊。
-              </Text>
-            </View>
           </View>
         </View>
       </ScrollView>
