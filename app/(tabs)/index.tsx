@@ -39,17 +39,41 @@ export default function HomeScreen() {
     // 輪播圖片點擊時的操作
   };
 
+  const handleCartPress = () => {
+    // TODO: 導向購物車頁面
+  };
 
+  const handleProfilePress = () => {
+    router.push("/(tabs)/profile" as any);
+  };
 
   return (
     <ScreenContainer className="p-0">
       {/* Header with Logo */}
-      <View className="bg-white px-4 py-3 flex-row items-center justify-start border-b border-border">
+      <View className="bg-white px-4 py-3 flex-row items-center justify-between border-b border-border">
         <Image
           source={require("@/assets/images/icon.png")}
           style={{ width: 60, height: 60 }}
           resizeMode="contain"
         />
+        <View className="flex-row items-center gap-4">
+          {/* Cart Button */}
+          <TouchableOpacity
+            onPress={handleCartPress}
+            className="p-2"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <MaterialIcons name="shopping-cart" size={24} color={colors.primary} />
+          </TouchableOpacity>
+          {/* Profile Button */}
+          <TouchableOpacity
+            onPress={handleProfilePress}
+            className="p-2"
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <MaterialIcons name="account-circle" size={24} color={colors.primary} />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
