@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, Modal, ScrollView, FlatList } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useColors } from "@/hooks/use-colors";
 
-// 台灣行政區數據 - 直接定義而不是動態導入
+// 台灣完整行政區數據
 const TAIWAN_CITIES: Record<string, Record<string, string>> = {
   "台北市": {
     "中正區": "10001",
@@ -150,6 +150,215 @@ const TAIWAN_CITIES: Record<string, Record<string, string>> = {
     "那瑪夏區": "84901",
     "茂林區": "85001",
   },
+  "宜蘭縣": {
+    "宜蘭市": "26001",
+    "頭城鎮": "26101",
+    "礁溪鎮": "26201",
+    "壯圍鄉": "26301",
+    "員山鄉": "26401",
+    "羅東鎮": "26501",
+    "五結鄉": "26601",
+    "冬山鄉": "26701",
+    "蘇澳鎮": "26801",
+    "南澳鄉": "26901",
+    "大同鄉": "27001",
+  },
+  "新竹市": {
+    "東區": "30001",
+    "北區": "30101",
+    "香山區": "30201",
+  },
+  "新竹縣": {
+    "竹北市": "30201",
+    "湖口鄉": "30301",
+    "新豐鄉": "30401",
+    "新埤鄉": "30501",
+    "關西鎮": "30601",
+    "芎蕉鄉": "30701",
+    "寶山鄉": "30801",
+    "竹東鎮": "31001",
+    "五峰鄉": "31101",
+    "橫山鄉": "31201",
+    "尖石鄉": "31301",
+    "北埔鄉": "31401",
+    "峨眉鄉": "31501",
+  },
+  "苗栗縣": {
+    "苗栗市": "36001",
+    "頭份鎮": "36101",
+    "三灣鄉": "36201",
+    "南庄鄉": "36301",
+    "獅潭鄉": "36401",
+    "後龍鎮": "36501",
+    "通霄鎮": "36601",
+    "苑裡鎮": "36701",
+    "造橋鄉": "36801",
+    "頭屋鄉": "36901",
+    "公館鄉": "37001",
+    "大湖鄉": "37101",
+    "泰安鄉": "37201",
+    "銅鑼鄉": "37301",
+    "三義鄉": "37401",
+    "西湖鄉": "37501",
+    "卓蘭鎮": "37601",
+  },
+  "彰化縣": {
+    "彰化市": "50001",
+    "芬園鄉": "50101",
+    "花壇鄉": "50201",
+    "秀水鄉": "50301",
+    "鹿港鎮": "50501",
+    "福興鄉": "50601",
+    "線西鄉": "50701",
+    "和美鎮": "50801",
+    "伸港鄉": "50901",
+    "員林鎮": "51001",
+    "社頭鄉": "51101",
+    "永靖鄉": "51201",
+    "埔心鄉": "51301",
+    "埔鹽鄉": "51401",
+    "大村鄉": "51501",
+    "田中鎮": "51601",
+    "北斗鎮": "51701",
+    "田尾鄉": "51801",
+    "溪湖鎮": "51901",
+    "二林鎮": "52001",
+    "芎蕉鄉": "52101",
+    "大城鄉": "52201",
+    "竹塘鄉": "52301",
+    "溪州鄉": "52401",
+  },
+  "南投縣": {
+    "南投市": "54001",
+    "中寮鄉": "54101",
+    "草屯鎮": "54201",
+    "國姓鄉": "54301",
+    "埔里鎮": "54401",
+    "仁愛鄉": "54501",
+    "名間鄉": "54601",
+    "集集鎮": "54701",
+    "水里鄉": "54801",
+    "魚池鄉": "54901",
+    "中興新村": "55001",
+    "竹山鎮": "55101",
+    "鹿谷鄉": "55201",
+  },
+  "雲林縣": {
+    "斗六市": "64001",
+    "斗南鎮": "64101",
+    "大埤鄉": "64201",
+    "虎尾鎮": "64301",
+    "土庫鎮": "64401",
+    "褒忠鄉": "64501",
+    "東勢鄉": "64601",
+    "台西鄉": "64701",
+    "麥寮鄉": "64801",
+    "口湖鄉": "64901",
+    "四湖鄉": "65001",
+    "古坑鄉": "65101",
+    "莿桐鄉": "65201",
+    "林內鄉": "65301",
+  },
+  "嘉義市": {
+    "東區": "60001",
+    "西區": "60101",
+  },
+  "嘉義縣": {
+    "番路鄉": "61101",
+    "阿里山鄉": "61201",
+    "竹山鎮": "61301",
+    "中埔鄉": "61401",
+    "大埤鄉": "61501",
+    "水上鄉": "61601",
+    "鹿草鄉": "61701",
+    "太保市": "61801",
+    "朴子市": "61901",
+    "東石鄉": "62001",
+    "六腳鄉": "62101",
+    "新港鄉": "62201",
+    "民雄鄉": "62301",
+    "大林鎮": "62401",
+    "溪口鄉": "62501",
+    "義竹鄉": "62601",
+    "布袋鎮": "62701",
+  },
+  "屏東縣": {
+    "屏東市": "90001",
+    "屏東鎮": "90101",
+    "潮州鎮": "90201",
+    "東港鎮": "90301",
+    "琉球鄉": "90401",
+    "佳冬鄉": "90501",
+    "新埤鄉": "90601",
+    "長治鄉": "90701",
+    "麟洛鄉": "90801",
+    "九如鄉": "90901",
+    "里港鄉": "91001",
+    "高樹鄉": "91101",
+    "鹽埔鄉": "91201",
+    "高雄縣": "91301",
+    "萬丹鄉": "91401",
+    "竹田鄉": "91501",
+    "內埤鄉": "91601",
+    "南州鄉": "91701",
+    "林邊鄉": "91801",
+    "東林鄉": "91901",
+    "枋寮鄉": "92001",
+    "枋山鄉": "92101",
+    "春日鄉": "92201",
+    "獅子鄉": "92301",
+    "牡丹鄉": "92401",
+  },
+  "花蓮縣": {
+    "花蓮市": "97001",
+    "新城鄉": "97101",
+    "秀林鄉": "97201",
+    "吉安鄉": "97301",
+    "壽豐鄉": "97401",
+    "鳳林鎮": "97501",
+    "光復鄉": "97601",
+    "豐濱鄉": "97701",
+    "瑞穗鄉": "97801",
+    "萬榮鄉": "97901",
+    "玉里鎮": "98001",
+    "卓溪鄉": "98101",
+  },
+  "台東縣": {
+    "台東市": "95001",
+    "綠島鄉": "95101",
+    "蘭嶼鄉": "95201",
+    "延平鄉": "95301",
+    "卑南鄉": "95401",
+    "鹿野鄉": "95501",
+    "關山鎮": "95601",
+    "海端鄉": "95701",
+    "池上鄉": "95801",
+    "東河鄉": "95901",
+    "成功鎮": "96001",
+    "長濱鄉": "96101",
+  },
+  "澎湖縣": {
+    "馬公市": "88001",
+    "湖西鄉": "88101",
+    "白沙鄉": "88201",
+    "西嶼鄉": "88301",
+    "望安鄉": "88401",
+    "七美鄉": "88501",
+  },
+  "金門縣": {
+    "金城鎮": "89001",
+    "金湖鎮": "89101",
+    "金沙鎮": "89201",
+    "金寧鄉": "89301",
+    "烈嶼鄉": "89401",
+    "烏坵鄉": "89501",
+  },
+  "連江縣": {
+    "南竿鄉": "09001",
+    "北竿鄉": "09101",
+    "莒光鄉": "09201",
+    "東引鄉": "09301",
+  },
 };
 
 interface AddressData {
@@ -172,14 +381,14 @@ export function TaiwanAddressSelector({ value, onChange }: TaiwanAddressSelector
 
   // 初始化城市列表
   useEffect(() => {
-    const cityList = Object.keys(TAIWAN_CITIES);
+    const cityList = Object.keys(TAIWAN_CITIES).sort();
     setCities(cityList);
   }, []);
 
   // 當城市改變時，更新鄉鎮市區列表
   useEffect(() => {
     if (value.city && TAIWAN_CITIES[value.city]) {
-      const districtList = Object.keys(TAIWAN_CITIES[value.city]);
+      const districtList = Object.keys(TAIWAN_CITIES[value.city]).sort();
       setDistricts(districtList);
     }
   }, [value.city]);
@@ -197,7 +406,6 @@ export function TaiwanAddressSelector({ value, onChange }: TaiwanAddressSelector
   const handleDistrictSelect = (district: string) => {
     // 自動填入郵遞區號
     const zipCode = TAIWAN_CITIES[value.city]?.[district] || "";
-
     onChange({
       ...value,
       district,
@@ -206,132 +414,98 @@ export function TaiwanAddressSelector({ value, onChange }: TaiwanAddressSelector
     setShowDistrictModal(false);
   };
 
-  const renderCityOption = ({ item }: { item: string }) => (
-    <TouchableOpacity
-      onPress={() => handleCitySelect(item)}
-      className="px-4 py-3 border-b border-border"
-    >
-      <Text className="text-base text-foreground">{item}</Text>
-    </TouchableOpacity>
-  );
-
-  const renderDistrictOption = ({ item }: { item: string }) => (
-    <TouchableOpacity
-      onPress={() => handleDistrictSelect(item)}
-      className="px-4 py-3 border-b border-border"
-    >
-      <Text className="text-base text-foreground">{item}</Text>
-    </TouchableOpacity>
-  );
-
   return (
-    <View className="gap-4">
-      {/* City Selector */}
-      <View className="gap-2">
-        <Text className="text-sm font-semibold text-foreground">縣市 *</Text>
+    <View className="gap-3">
+      {/* 縣市選擇 */}
+      <View>
+        <Text className="text-sm font-semibold text-foreground mb-2">縣市 *</Text>
         <TouchableOpacity
           onPress={() => setShowCityModal(true)}
-          className="flex-row items-center justify-between border border-border rounded-lg px-4 py-3 bg-surface"
+          className="border border-border rounded-lg p-3 bg-background flex-row items-center justify-between"
         >
-          <Text className={value.city ? "text-base text-foreground" : "text-base text-muted"}>
-            {value.city || "請選擇縣市"}
+          <Text className={value.city ? "text-foreground" : "text-muted"}>
+            {value.city || "選擇縣市"}
           </Text>
-          <MaterialIcons name="expand-more" size={24} color={colors.muted} />
+          <MaterialIcons name="expand-more" size={20} color={colors.muted} />
         </TouchableOpacity>
       </View>
 
-      {/* District Selector */}
-      <View className="gap-2">
-        <Text className="text-sm font-semibold text-foreground">鄉鎮市區 *</Text>
+      {/* 鄉鎮市區選擇 */}
+      <View>
+        <Text className="text-sm font-semibold text-foreground mb-2">鄉鎮市區 *</Text>
         <TouchableOpacity
-          onPress={() => value.city && setShowDistrictModal(true)}
+          onPress={() => setShowDistrictModal(true)}
           disabled={!value.city}
-          className={`flex-row items-center justify-between border border-border rounded-lg px-4 py-3 ${
-            value.city ? "bg-surface" : "bg-gray-200"
-          }`}
+          className={`border border-border rounded-lg p-3 bg-background flex-row items-center justify-between ${!value.city ? "opacity-50" : ""}`}
         >
-          <Text
-            className={
-              value.district
-                ? "text-base text-foreground"
-                : value.city
-                  ? "text-base text-muted"
-                  : "text-base text-gray-400"
-            }
-          >
-            {value.district || (value.city ? "請選擇鄉鎮市區" : "請先選擇縣市")}
+          <Text className={value.district ? "text-foreground" : "text-muted"}>
+            {value.district || "選擇鄉鎮市區"}
           </Text>
-          <MaterialIcons
-            name="expand-more"
-            size={24}
-            color={value.city ? colors.muted : "#ccc"}
-          />
+          <MaterialIcons name="expand-more" size={20} color={colors.muted} />
         </TouchableOpacity>
       </View>
 
-      {/* Zip Code Display */}
-      <View className="gap-2">
-        <Text className="text-sm font-semibold text-foreground">郵遞區號</Text>
-        <View className="border border-border rounded-lg px-4 py-3 bg-gray-100">
-          <Text className="text-base text-foreground font-mono">
-            {value.zipCode || "－"}
-          </Text>
+      {/* 郵遞區號顯示 */}
+      {value.zipCode && (
+        <View>
+          <Text className="text-sm font-semibold text-foreground mb-2">郵遞區號</Text>
+          <View className="border border-border rounded-lg p-3 bg-background">
+            <Text className="text-foreground font-medium">{value.zipCode}</Text>
+          </View>
         </View>
-      </View>
+      )}
 
-      {/* City Modal */}
-      <Modal
-        visible={showCityModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowCityModal(false)}
-      >
-        <View className="flex-1 bg-black/50">
-          <View className="flex-1 mt-auto bg-white rounded-t-2xl max-h-2/3">
-            {/* Header */}
-            <View className="flex-row items-center justify-between px-4 py-4 border-b border-border">
-              <Text className="text-lg font-bold text-foreground">選擇縣市</Text>
-              <TouchableOpacity onPress={() => setShowCityModal(false)} className="p-2">
-                <MaterialIcons name="close" size={24} color={colors.primary} />
+      {/* 縣市選擇 Modal */}
+      <Modal visible={showCityModal} transparent animationType="slide">
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-background rounded-t-2xl max-h-96">
+            <View className="flex-row items-center justify-between p-4 border-b border-border">
+              <Text className="text-lg font-semibold text-foreground">選擇縣市</Text>
+              <TouchableOpacity onPress={() => setShowCityModal(false)}>
+                <MaterialIcons name="close" size={24} color={colors.foreground} />
               </TouchableOpacity>
             </View>
-
-            {/* City List */}
             <FlatList
               data={cities}
               keyExtractor={(item) => item}
-              renderItem={renderCityOption}
-              contentContainerStyle={{ flexGrow: 1 }}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => handleCitySelect(item)}
+                  className={`p-4 border-b border-border ${value.city === item ? "bg-primary/10" : ""}`}
+                >
+                  <Text className={`text-base ${value.city === item ? "text-primary font-semibold" : "text-foreground"}`}>
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              )}
             />
           </View>
         </View>
       </Modal>
 
-      {/* District Modal */}
-      <Modal
-        visible={showDistrictModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowDistrictModal(false)}
-      >
-        <View className="flex-1 bg-black/50">
-          <View className="flex-1 mt-auto bg-white rounded-t-2xl max-h-2/3">
-            {/* Header */}
-            <View className="flex-row items-center justify-between px-4 py-4 border-b border-border">
-              <Text className="text-lg font-bold text-foreground">
-                選擇鄉鎮市區 ({value.city})
-              </Text>
-              <TouchableOpacity onPress={() => setShowDistrictModal(false)} className="p-2">
-                <MaterialIcons name="close" size={24} color={colors.primary} />
+      {/* 鄉鎮市區選擇 Modal */}
+      <Modal visible={showDistrictModal} transparent animationType="slide">
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-background rounded-t-2xl max-h-96">
+            <View className="flex-row items-center justify-between p-4 border-b border-border">
+              <Text className="text-lg font-semibold text-foreground">選擇鄉鎮市區</Text>
+              <TouchableOpacity onPress={() => setShowDistrictModal(false)}>
+                <MaterialIcons name="close" size={24} color={colors.foreground} />
               </TouchableOpacity>
             </View>
-
-            {/* District List */}
             <FlatList
               data={districts}
               keyExtractor={(item) => item}
-              renderItem={renderDistrictOption}
-              contentContainerStyle={{ flexGrow: 1 }}
+              renderItem={({ item }) => (
+                <TouchableOpacity
+                  onPress={() => handleDistrictSelect(item)}
+                  className={`p-4 border-b border-border ${value.district === item ? "bg-primary/10" : ""}`}
+                >
+                  <Text className={`text-base ${value.district === item ? "text-primary font-semibold" : "text-foreground"}`}>
+                    {item}
+                  </Text>
+                </TouchableOpacity>
+              )}
             />
           </View>
         </View>
