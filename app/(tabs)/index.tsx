@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, Image, Dimensions } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, Image, Dimensions, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as WebBrowser from "expo-web-browser";
+import * as Haptics from "expo-haptics";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Carousel, type CarouselItem } from "@/components/carousel";
@@ -52,6 +53,28 @@ export default function HomeScreen() {
     // 可以依據商品類別設定不同的賣場 URL
     const shopUrl = "https://myship.7-11.com.tw/general/detail/GM2511178467088";
     await WebBrowser.openBrowserAsync(shopUrl);
+  };
+
+  const handleAddToCart = async (productName: string) => {
+    // 觸發觸覺反饋
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // 顯示加入購物車提示
+    Alert.alert(
+      "已加入預購購物車",
+      `${productName} 已成功加入預購購物車`,
+      [
+        {
+          text: "繼續購物",
+          onPress: () => {},
+          style: "default",
+        },
+        {
+          text: "查看購物車",
+          onPress: () => router.push("/(tabs)/cart"),
+          style: "default",
+        },
+      ]
+    );
   };
 
   return (
@@ -129,7 +152,10 @@ export default function HomeScreen() {
                       <MaterialIcons name="favorite-border" size={24} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
-                  <TouchableOpacity className="bg-primary rounded-lg py-2 items-center">
+                  <TouchableOpacity
+                    onPress={() => handleAddToCart("限定版精靈寶可夢卡牌盒")}
+                    className="bg-primary rounded-lg py-2 items-center"
+                  >
                     <Text className="text-white font-semibold text-sm">加入預購購物車</Text>
                   </TouchableOpacity>
                 </TouchableOpacity>
