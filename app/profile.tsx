@@ -135,14 +135,17 @@ export default function ProfileScreen() {
             </TouchableOpacity>
 
             {/* Saved Addresses */}
-            <TouchableOpacity className="flex-row items-center justify-between bg-surface rounded-lg p-4">
+            <TouchableOpacity 
+              onPress={() => router.push("/saved-addresses")}
+              className="flex-row items-center justify-between bg-surface rounded-lg p-4"
+            >
               <View className="flex-row items-center gap-3">
                 <MaterialIcons name="location-on" size={20} color={colors.primary} />
                 <Text className="font-semibold text-foreground">
                   儲存的地址
                 </Text>
               </View>
-              <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+              <MaterialIcons name="add-circle-outline" size={20} color={colors.primary} />
             </TouchableOpacity>
 
             {/* Saved Payment Methods */}
@@ -157,7 +160,10 @@ export default function ProfileScreen() {
             </TouchableOpacity>
 
             {/* Notifications */}
-            <TouchableOpacity className="flex-row items-center justify-between bg-surface rounded-lg p-4">
+            <TouchableOpacity 
+              onPress={() => router.push("/notification-settings")}
+              className="flex-row items-center justify-between bg-surface rounded-lg p-4"
+            >
               <View className="flex-row items-center gap-3">
                 <MaterialIcons name="notifications" size={20} color={colors.primary} />
                 <Text className="font-semibold text-foreground">
