@@ -155,7 +155,7 @@ export default function WishlistScreen() {
       `${item.name} 已成功加入預購購物車`,
       [
         {
-          text: "繼續造物",
+          text: "繼續購物",
           onPress: () => {},
           style: "default",
         },
