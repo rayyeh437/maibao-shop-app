@@ -45,7 +45,7 @@ export default function SavedAddressesScreen() {
   const [saving, setSaving] = useState(false);
 
   // 獲取地址列表
-  const { data: addressList, refetch } = useQuery({
+  const { data: addressList = [], isLoading: queryLoading, isError, error: queryError, refetch } = useQuery({
     queryKey: ["addresses"],
     queryFn: async () => {
       return await trpc.addresses.list.query();
@@ -53,11 +53,18 @@ export default function SavedAddressesScreen() {
   });
 
   useEffect(() => {
-    if (addressList !== undefined) {
-      setAddresses(addressList);
+    setAddresses(addressList);
+    setIsLoading(queryLoading);
+  }, [addressList, queryLoading]);
+
+  // 如果查詢出錯，顯示空狀態
+  useEffect(() => {
+    if (isError) {
       setIsLoading(false);
+      setAddresses([]);
+      error(queryError?.message || "無法載入地址列表", 2000);
     }
-  }, [addressList]);
+  }, [isError, queryError]);
 
   // 新增地址 mutation
   const createAddressMutation = useMutation({
