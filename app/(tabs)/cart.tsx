@@ -104,12 +104,9 @@ export default function CartScreen() {
                 >
                   {/* Product Header */}
                   <View className="flex-row gap-3">
-                    {/* Product Image */}
                     <View className="w-16 h-16 bg-background rounded-lg items-center justify-center">
                       <MaterialIcons name="shopping-bag" size={32} color={colors.muted} />
                     </View>
-
-                    {/* Product Info */}
                     <View className="flex-1 justify-between">
                       <View>
                         <Text className="font-semibold text-foreground text-sm">
@@ -165,9 +162,7 @@ export default function CartScreen() {
             </View>
           </ScrollView>
 
-          {/* Checkout Section */}
           <View className="bg-white border-t border-border px-4 py-4 gap-3">
-            {/* Summary */}
             <View className="gap-2">
               <View className="flex-row justify-between items-center">
                 <Text className="text-sm text-muted">商品數量</Text>

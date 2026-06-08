@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Animated, View, Text, StyleSheet } from "react-native";
+import { Animated, View, Text, StyleSheet, Platform } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { useColors } from "@/hooks/use-colors";
 
@@ -42,7 +42,7 @@ function ToastItem({ message, onDismiss }: ToastItemProps) {
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 300,
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== 'web',
     }).start();
 
     // Auto dismiss
@@ -50,7 +50,7 @@ function ToastItem({ message, onDismiss }: ToastItemProps) {
       Animated.timing(fadeAnim, {
         toValue: 0,
         duration: 300,
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start(() => {
         onDismiss(message.id);
       });
