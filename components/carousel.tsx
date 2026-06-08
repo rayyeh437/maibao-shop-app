@@ -12,7 +12,7 @@ import { useColors } from "@/hooks/use-colors";
 
 export interface CarouselItem {
   id: string;
-  imageUrl: string;
+  imageUrl: any; // 支援本地資源和 URI
   title?: string;
   onPress?: () => void;
 }
@@ -121,7 +121,7 @@ export function Carousel({
             style={{ width: screenWidth, height }}
           >
             <Image
-              source={{ uri: item.imageUrl }}
+              source={item.imageUrl}
               style={{ width: "100%", height: "100%" }}
               resizeMode="cover"
             />
