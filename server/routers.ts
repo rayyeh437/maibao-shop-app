@@ -23,6 +23,8 @@ export const appRouter = router({
     }),
     registerLocal: authRouter._def.procedures.registerLocal,
     loginLocal: authRouter._def.procedures.loginLocal,
+    getProfile: authRouter._def.procedures.getProfile,
+    updateProfile: authRouter._def.procedures.updateProfile,
   }),
   addresses: addressesRouter,
   orders: ordersRouter,

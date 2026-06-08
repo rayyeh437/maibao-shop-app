@@ -86,41 +86,41 @@ export default function EditProfileScreen() {
       setSaving(true);
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-      const apiBaseUrl = getApiBaseUrl();
-      const response = await fetch(`${apiBaseUrl}/api/auth/profile`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify(profile),
+      // 使用 tRPC 保存個人資料
+      if (!user?.id) {
+        throw new Error("User ID not found");
+      }
+
+      await trpc.auth.updateProfile.mutate({
+        userId: user.id,
+        name: profile.name,
+        phone: profile.phone || undefined,
+        address: profile.address || undefined,
+        city: profile.city || undefined,
+        district: profile.district || undefined,
+        zipCode: profile.zipCode || undefined,
       });
 
-      if (response.ok) {
-        // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
-        if (profile.address && profile.city && profile.district) {
-          try {
-            // 使用 tRPC 建立地址
-            await trpc.addresses.create.mutate({
-              name: "個人資料地址",
-              phone: profile.phone || "",
-              address: profile.address,
-              city: profile.city,
-              district: profile.district,
-              zipCode: profile.zipCode || null,
-              isDefault: 1,
-            });
-          } catch (addressError) {
-            console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
-          }
+      // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
+      if (profile.address && profile.city && profile.district) {
+        try {
+          // 使用 tRPC 建立地址
+          await trpc.addresses.create.mutate({
+            name: "個人資料地址",
+            phone: profile.phone || "",
+            address: profile.address,
+            city: profile.city,
+            district: profile.district,
+            zipCode: profile.zipCode || null,
+            isDefault: 1,
+          });
+        } catch (addressError) {
+          console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
         }
-
-        success("個人資料已保存", 2000);
-        setTimeout(() => router.back(), 500);
-      } else {
-        const errorData = await response.json();
-        showError(errorData.error || "保存失敗", 2000);
       }
+
+      success("個人資料已保存", 2000);
+      setTimeout(() => router.back(), 500);
     } catch (error) {
       console.error("[EditProfile] Error saving profile:", error);
       showError("保存個人資料時出錯", 2000);
