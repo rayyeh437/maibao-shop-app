@@ -13,11 +13,26 @@ export interface ToastMessage {
 }
 
 interface ToastProps {
+  toasts: ToastMessage[];
+  onDismiss: (id: string) => void;
+}
+
+export function Toast({ toasts, onDismiss }: ToastProps) {
+  return (
+    <>
+      {toasts.map((message) => (
+        <ToastItem key={message.id} message={message} onDismiss={onDismiss} />
+      ))}
+    </>
+  );
+}
+
+interface ToastItemProps {
   message: ToastMessage;
   onDismiss: (id: string) => void;
 }
 
-export function Toast({ message, onDismiss }: ToastProps) {
+function ToastItem({ message, onDismiss }: ToastItemProps) {
   const colors = useColors();
   const [fadeAnim] = useState(new Animated.Value(0));
   const duration = message.duration || 3000;
@@ -74,6 +89,7 @@ export function Toast({ message, onDismiss }: ToastProps) {
 
   return (
     <Animated.View
+      key={message.id}
       style={[
         styles.container,
         {
