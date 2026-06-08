@@ -10,6 +10,8 @@ import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
 import { getApiBaseUrl } from "@/constants/oauth";
 import { trpc } from "@/lib/trpc";
+import { useToast } from "@/hooks/use-toast";
+import { Toast } from "@/components/toast";
 
 interface UserProfile {
   name: string;
@@ -25,6 +27,7 @@ export default function EditProfileScreen() {
   const router = useRouter();
   const colors = useColors();
   const { user, loading: authLoading } = useAuth();
+  const { toasts, dismiss, success, error: showError } = useToast();
   
   const [profile, setProfile] = useState<UserProfile>({
     name: user?.name || "",
@@ -112,15 +115,15 @@ export default function EditProfileScreen() {
           }
         }
 
-        Alert.alert("成功", "個人資料已保存");
-        router.back();
+        success("個人資料已保存", 2000);
+        setTimeout(() => router.back(), 500);
       } else {
         const errorData = await response.json();
-        Alert.alert("錯誤", errorData.error || "保存失敗");
+        showError(errorData.error || "保存失敗", 2000);
       }
     } catch (error) {
       console.error("[EditProfile] Error saving profile:", error);
-      Alert.alert("錯誤", "保存個人資料時出錯");
+      showError("保存個人資料時出錯", 2000);
     } finally {
       setSaving(false);
     }
@@ -136,6 +139,7 @@ export default function EditProfileScreen() {
 
   return (
     <ScreenContainer className="p-0">
+      <Toast toasts={toasts} onDismiss={dismiss} />
       {/* Header */}
       <View className="bg-white px-4 py-3 flex-row items-center border-b border-border">
         <TouchableOpacity onPress={() => router.back()} className="p-2">
