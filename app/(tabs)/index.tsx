@@ -39,12 +39,22 @@ export default function HomeScreen() {
   return (
     <ScreenContainer className="p-0">
       {/* Header with Logo */}
-      <View className="bg-white px-4 py-3 flex-row items-center border-b border-border">
+      <View className="bg-white px-4 py-3 flex-row items-center justify-between border-b border-border">
         <Image
           source={require("@/assets/images/icon.png")}
-          style={{ width: 40, height: 40 }}
+          style={{ width: 60, height: 60 }}
           resizeMode="contain"
         />
+        <View className="flex-row items-center gap-3">
+          {/* Cart Button */}
+          <TouchableOpacity className="p-2">
+            <Text className="text-2xl">🛒</Text>
+          </TouchableOpacity>
+          {/* Logout Button */}
+          <TouchableOpacity className="p-2">
+            <Text className="text-2xl">🚪</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
