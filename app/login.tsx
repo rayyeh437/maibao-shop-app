@@ -5,7 +5,7 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
-import { auth, googleProvider, facebookProvider, signInWithPopup } from "@/lib/_core/firebase";
+import { auth, googleProvider, facebookProvider, signInWithRedirect } from "@/lib/_core/firebase";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -108,13 +108,12 @@ export default function LoginScreen() {
   const handleGoogleLogin = async () => {
     try {
       setOAuthLoading("google");
-      const result = await signInWithPopup(auth, googleProvider);
-      const user = result.user;
-      Alert.alert("成功", `Google 登入成功！歡迎 ${user.displayName || user.email}`);
-      router.replace("/(tabs)");
+      console.log("🔵 開始 Google 登入流程...");
+      await signInWithRedirect(auth, googleProvider);
+      // 重定向後會自動返回到 /firebase-callback
     } catch (error: any) {
+      console.error("❌ Google 登入失敗:", error);
       Alert.alert("錯誤", error.message || "Google 登入失敗");
-    } finally {
       setOAuthLoading(null);
     }
   };
@@ -122,13 +121,12 @@ export default function LoginScreen() {
   const handleFacebookLogin = async () => {
     try {
       setOAuthLoading("facebook");
-      const result = await signInWithPopup(auth, facebookProvider);
-      const user = result.user;
-      Alert.alert("成功", `Facebook 登入成功！歡迎 ${user.displayName || user.email}`);
-      router.replace("/(tabs)");
+      console.log("🔵 開始 Facebook 登入流程...");
+      await signInWithRedirect(auth, facebookProvider);
+      // 重定向後會自動返回到 /firebase-callback
     } catch (error: any) {
+      console.error("❌ Facebook 登入失敗:", error);
       Alert.alert("錯誤", error.message || "Facebook 登入失敗");
-    } finally {
       setOAuthLoading(null);
     }
   };
@@ -210,10 +208,7 @@ export default function LoginScreen() {
       <ScreenContainer className="p-0">
         <View className="bg-white px-4 py-3 flex-row items-center border-b border-border">
           <TouchableOpacity
-            onPress={() => {
-              setStep("auth");
-              setEmail("");
-            }}
+            onPress={() => setStep("auth")}
             className="p-2"
           >
             <MaterialIcons name="arrow-back" size={24} color={colors.primary} />
@@ -234,7 +229,7 @@ export default function LoginScreen() {
                 重置您的密碼
               </Text>
               <Text className="text-sm text-muted text-center">
-                輸入您的電子郵件，我們將發送密碼重置連結
+                請輸入您的電子郵件地址，我們將發送密碼重置連結
               </Text>
             </View>
 
@@ -384,52 +379,6 @@ export default function LoginScreen() {
               {isLogin ? "登入" : "註冊"}
             </Text>
           </TouchableOpacity>
-
-          {/* Divider */}
-          <View className="flex-row items-center gap-4 my-4">
-            <View className="flex-1 h-px bg-border" />
-            <Text className="text-sm text-muted">或</Text>
-            <View className="flex-1 h-px bg-border" />
-          </View>
-
-          {/* Social Login Buttons */}
-          <View className="gap-3">
-            <TouchableOpacity
-              onPress={handleGoogleLogin}
-              disabled={oauthLoading !== null}
-              className="flex-row items-center justify-center gap-2 border border-border rounded-lg py-3"
-              style={{ opacity: oauthLoading !== null ? 0.6 : 1 }}
-            >
-              {oauthLoading === "google" ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : (
-                <>
-                  <MaterialIcons name="language" size={20} color={colors.primary} />
-                  <Text className="text-sm font-semibold text-foreground">
-                    使用 Google 登入
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={handleFacebookLogin}
-              disabled={oauthLoading !== null}
-              className="flex-row items-center justify-center gap-2 border border-border rounded-lg py-3"
-              style={{ opacity: oauthLoading !== null ? 0.6 : 1 }}
-            >
-              {oauthLoading === "facebook" ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : (
-                <>
-                  <MaterialIcons name="language" size={20} color={colors.primary} />
-                  <Text className="text-sm font-semibold text-foreground">
-                    使用 Facebook 登入
-                  </Text>
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
 
           {/* Toggle Auth Mode */}
           <View className="flex-row items-center justify-center gap-2 mt-6">

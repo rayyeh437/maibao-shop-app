@@ -22,7 +22,7 @@ describe("Firebase Configuration", () => {
   it("should have Firebase Storage Bucket configured", () => {
     const storageBucket = process.env.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET;
     expect(storageBucket).toBeDefined();
-    expect(storageBucket).toMatch(/\.firebasestorage\.app$/);
+    expect(storageBucket).toMatch(/\.appspot\.com$/);
   });
 
   it("should have Firebase Messaging Sender ID configured", () => {
