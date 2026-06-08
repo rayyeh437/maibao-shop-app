@@ -40,7 +40,7 @@ export default function HomeScreen() {
   };
 
   const handleProfilePress = () => {
-    router.push("/(tabs)/profile" as any);
+    // TODO: 導向會員中心頁面
   };
 
   return (
