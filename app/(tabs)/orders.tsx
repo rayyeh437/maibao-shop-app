@@ -2,7 +2,7 @@ import React, { useState, useCallback } from "react";
 import { ScrollView, Text, View, TouchableOpacity, RefreshControl, ActivityIndicator, FlatList } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useQuery } from "@tanstack/react-query";
+
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
@@ -140,16 +140,12 @@ export default function OrdersScreen() {
   const [allOrders, setAllOrders] = useState<Order[]>([]);
 
   // 獲取訂單列表
-  const { data, isLoading, refetch, isFetchingNextPage } = useQuery({
-    queryKey: ["orders", page],
-    queryFn: async () => {
-      return await trpc.orders.list.query({
-        page,
-        pageSize: 10,
-      });
-    },
+  const { data, isLoading, refetch, isFetchingNextPage } = trpc.orders.list.useQuery({
+    page,
+    pageSize: 10,
+  }, {
     enabled: isAuthenticated && !loading,
-  });
+  }) as any;
 
   // 當新數據到達時，合併到列表中
   React.useEffect(() => {

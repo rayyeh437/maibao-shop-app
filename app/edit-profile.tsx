@@ -127,6 +127,7 @@ export default function EditProfileScreen() {
 
       // 詳細記錄要發送的數據
       const updateData = {
+        userId: user.id,
         name: profile.name,
         phone: profile.phone || undefined,
         address: profile.address || undefined,
@@ -154,8 +155,7 @@ export default function EditProfileScreen() {
             address: profile.address,
             city: profile.city,
             district: profile.district,
-            zipCode: profile.zipCode || null,
-            isDefault: 1,
+            zipCode: profile.zipCode || undefined,
           });
         } catch (addressError) {
           console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);

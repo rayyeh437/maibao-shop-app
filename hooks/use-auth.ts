@@ -9,6 +9,7 @@ export interface User {
   id: number;
   email: string;
   name: string;
+  memberCode?: string | null;
 }
 
 type UseAuthOptions = {

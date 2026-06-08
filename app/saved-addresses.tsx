@@ -3,7 +3,7 @@ import { ScrollView, Text, View, TouchableOpacity, TextInput, Alert, Modal, Acti
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
-import { useMutation, useQuery } from "@tanstack/react-query";
+
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Toast } from "@/components/toast";
@@ -46,15 +46,10 @@ export default function SavedAddressesScreen() {
   const [saving, setSaving] = useState(false);
 
   // 獲取地址列表
-  const { data: addressList = [], isLoading: queryLoading, isError, error: queryError, refetch } = useQuery({
-    queryKey: ["addresses"],
-    queryFn: async () => {
-      return await trpc.addresses.list.query();
-    },
-  });
+  const { data: addressList = [], isLoading: queryLoading, isError, error: queryError, refetch } = trpc.addresses.list.useQuery(undefined as any);
 
   useEffect(() => {
-    setAddresses(addressList);
+    setAddresses(addressList as any);
     setIsLoading(queryLoading);
   }, [addressList, queryLoading]);
 
@@ -67,8 +62,7 @@ export default function SavedAddressesScreen() {
   }, [isError]);
 
   // 新增地址 mutation
-  const createAddressMutation = useMutation({
-    mutationFn: (data: any) => trpc.addresses.create.mutate(data),
+  const createAddressMutation = trpc.addresses.create.useMutation({
     onSuccess: () => {
       success("地址已新增", 2000);
       refetch();
@@ -80,8 +74,7 @@ export default function SavedAddressesScreen() {
   });
 
   // 更新地址 mutation
-  const updateAddressMutation = useMutation({
-    mutationFn: (data: any) => trpc.addresses.update.mutate(data),
+  const updateAddressMutation = trpc.addresses.update.useMutation({
     onSuccess: () => {
       success("地址已更新", 2000);
       refetch();
@@ -93,8 +86,7 @@ export default function SavedAddressesScreen() {
   });
 
   // 刪除地址 mutation
-  const deleteAddressMutation = useMutation({
-    mutationFn: (id: number) => trpc.addresses.delete.mutate({ id }),
+  const deleteAddressMutation = trpc.addresses.delete.useMutation({
     onSuccess: () => {
       success("地址已刪除", 2000);
       refetch();
@@ -105,8 +97,7 @@ export default function SavedAddressesScreen() {
   });
 
   // 設定預設地址 mutation
-  const setDefaultMutation = useMutation({
-    mutationFn: (id: number) => trpc.addresses.setDefault.mutate({ id }),
+  const setDefaultMutation = trpc.addresses.setDefault.useMutation({
     onSuccess: () => {
       refetch();
     },
@@ -170,7 +161,7 @@ export default function SavedAddressesScreen() {
       {
         text: "刪除",
         onPress: () => {
-          deleteAddressMutation.mutate(id);
+          deleteAddressMutation.mutate({ id });
         },
         style: "destructive",
       },
@@ -178,7 +169,7 @@ export default function SavedAddressesScreen() {
   };
 
   const handleSetDefault = (id: number) => {
-    setDefaultMutation.mutate(id);
+    setDefaultMutation.mutate({ id });
   };
 
   return (

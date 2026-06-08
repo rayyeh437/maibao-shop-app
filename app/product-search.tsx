@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useQuery } from "@tanstack/react-query";
+
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
@@ -68,29 +68,19 @@ export default function ProductSearchScreen() {
   const [showFilters, setShowFilters] = useState(false);
 
   // 獲取分類
-  const { data: categories } = useQuery({
-    queryKey: ["categories"],
-    queryFn: async () => {
-      return await trpc.products.categories.query();
-    },
-  });
+  const { data: categories } = trpc.products.categories.useQuery();
 
   // 搜尋商品
-  const { data, isLoading, refetch, isFetchingNextPage } = useQuery({
-    queryKey: ["products-search", searchQuery, selectedCategory, selectedPriceRange, selectedSort, page],
-    queryFn: async () => {
-      const priceRange = PRICE_RANGES[selectedPriceRange];
-      return await trpc.products.search.query({
-        query: searchQuery,
-        categoryId: selectedCategory,
-        minPrice: priceRange.min,
-        maxPrice: priceRange.max,
-        sortBy: selectedSort as any,
-        page,
-        pageSize: 20,
-      });
-    },
-  });
+  const priceRange = PRICE_RANGES[selectedPriceRange];
+  const { data, isLoading, refetch, isFetchingNextPage } = trpc.products.search.useQuery({
+    query: searchQuery,
+    categoryId: selectedCategory,
+    minPrice: priceRange.min,
+    maxPrice: priceRange.max,
+    sortBy: selectedSort as any,
+    page,
+    pageSize: 20,
+  }) as any;
 
   // 當新數據到達時，合併到列表中
   React.useEffect(() => {
@@ -137,7 +127,7 @@ export default function ProductSearchScreen() {
 
     return (
       <TouchableOpacity
-        onPress={() => router.push(`/product-detail/${item.id}`)}
+        onPress={() => router.push({ pathname: "/product-detail", params: { productId: String(item.id) } })}
         className="mb-4 bg-surface rounded-lg overflow-hidden border border-border"
         style={{ width: itemWidth }}
       >

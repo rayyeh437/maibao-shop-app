@@ -55,11 +55,14 @@ export function useAuthSession() {
     }
   };
 
-  const saveSession = async (token: string, user: AuthUser) => {
+  const saveSession = async (token: string, user: AuthUser, rememberMe: boolean = true) => {
     try {
-      console.log("[useAuthSession] Saving session:", user.email);
+      console.log("[useAuthSession] Saving session:", user.email, "rememberMe:", rememberMe);
+      // Always save token for current session (needed for API calls)
       await AsyncStorage.setItem(SESSION_KEY, token);
       await AsyncStorage.setItem(USER_KEY, JSON.stringify(user));
+      // Store remember preference
+      await AsyncStorage.setItem("auth_remember_me", rememberMe ? "true" : "false");
       setSession({ token, user });
       console.log("[useAuthSession] Session saved successfully");
     } catch (error) {

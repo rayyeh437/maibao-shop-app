@@ -77,7 +77,7 @@ async function startServer() {
       }
 
       // Call the tRPC procedure using the context
-      const ctx = await createContext({ req, res });
+      const ctx = await createContext({ req, res, info: {} as any });
       const result = await appRouter.createCaller(ctx).auth.registerLocal({ email, password, name });
       
       res.json(result);
@@ -96,14 +96,14 @@ async function startServer() {
       }
 
       // Call the tRPC procedure using the context
-      const ctx = await createContext({ req, res });
+      const ctx = await createContext({ req, res, info: {} as any });
       const result = await appRouter.createCaller(ctx).auth.loginLocal({ email, password });
       
       if (result.success && result.user) {
-        // Create session token for the user
+        // Use the user's actual openId from the database for session token
         const sessionToken = await sdk.createSessionToken(
-          `local_${result.user.id}`,
-          { name: result.user.name }
+          result.user.openId || "",
+          { name: result.user.name || "User" }
         );
         
         // Set session cookie
@@ -136,7 +136,7 @@ async function startServer() {
 
   app.get("/api/auth/me", async (req, res) => {
     try {
-      const ctx = await createContext({ req, res });
+      const ctx = await createContext({ req, res, info: {} as any });
       if (!ctx.user) {
         return res.status(401).json({ error: "Not authenticated" });
       }
@@ -147,6 +147,7 @@ async function startServer() {
           email: ctx.user.email,
           name: ctx.user.name,
           openId: ctx.user.openId,
+          memberCode: ctx.user.memberCode,
         },
       });
     } catch (error) {
@@ -165,20 +166,21 @@ async function startServer() {
       }
 
       // 驗證使用者
-      const context = await createContext({ req });
+      const context = await createContext({ req, res, info: {} as any });
       if (!context.user) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
       // 從數據庫查詢用戶資料
-      const db = getDb();
+      const db = await getDb();
+      if (!db) return res.status(500).json({ error: "Database not available" });
       const user = await db
         .select()
         .from(users)
         .where(eq(users.id, context.user.id))
         .limit(1)
         .execute()
-        .then((rows) => rows[0]);
+        .then((rows: any[]) => rows[0]);
 
       if (!user) {
         return res.status(404).json({ error: "User not found" });
@@ -209,7 +211,7 @@ async function startServer() {
       }
 
       // 驗證使用者
-      const context = await createContext({ req });
+      const context = await createContext({ req, res, info: {} as any });
       if (!context.user) {
         return res.status(401).json({ error: "Not authenticated" });
       }
@@ -222,7 +224,8 @@ async function startServer() {
       }
 
       // 更新數據庫中的用戶資料
-      const db = getDb();
+      const db = await getDb();
+      if (!db) return res.status(500).json({ error: "Database not available" });
       await db
         .update(users)
         .set({

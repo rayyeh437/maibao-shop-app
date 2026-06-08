@@ -41,6 +41,8 @@ export const users = mysqlTable("users", {
   district: varchar("district", { length: 50 }),
   /** 郵遞區號 */
   zipCode: varchar("zipCode", { length: 10 }),
+  /** 會員編號（SM + 6位隨機數字，例如 SM482037） */
+  memberCode: varchar("memberCode", { length: 10 }).unique(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),

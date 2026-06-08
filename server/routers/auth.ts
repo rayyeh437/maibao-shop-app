@@ -13,6 +13,39 @@ function verifyPassword(password: string, hash: string): boolean {
   return hashPassword(password) === hash;
 }
 
+/**
+ * 產生唯一的會員編號：SM + 6位隨機數字（例如 SM482037）
+ * 會檢查資料庫確保不重複
+ */
+async function generateMemberCode(): Promise<string> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+
+  let attempts = 0;
+  const maxAttempts = 10;
+
+  while (attempts < maxAttempts) {
+    // 產生 6 位隨機數字
+    const digits = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join("");
+    const code = `SM${digits}`;
+
+    // 檢查是否已存在
+    const existing = await db
+      .select()
+      .from(users)
+      .where(eq(users.memberCode, code))
+      .limit(1);
+
+    if (existing.length === 0) {
+      return code;
+    }
+
+    attempts++;
+  }
+
+  throw new Error("Failed to generate unique member code after maximum attempts");
+}
+
 export const authRouter = router({
   registerLocal: publicProcedure
     .input(
@@ -36,6 +69,9 @@ export const authRouter = router({
         throw new Error("Email already registered");
       }
 
+      // 產生唯一的會員編號
+      const memberCode = await generateMemberCode();
+
       await db.insert(users).values({
         email: input.email,
         name: input.name,
@@ -43,9 +79,10 @@ export const authRouter = router({
         loginMethod: "local",
         openId: `local_${Date.now()}_${Math.random()}`,
         isVerified: 1,
+        memberCode,
       });
 
-      return { success: true };
+      return { success: true, memberCode };
     }),
 
   loginLocal: publicProcedure
@@ -85,6 +122,8 @@ export const authRouter = router({
           id: user.id,
           email: user.email,
           name: user.name,
+          openId: user.openId,
+          memberCode: user.memberCode,
         },
       };
     }),
@@ -115,6 +154,7 @@ export const authRouter = router({
         city: user.city,
         district: user.district,
         zipCode: user.zipCode,
+        memberCode: user.memberCode,
       };
     }),
 

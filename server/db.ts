@@ -41,8 +41,8 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     const assignNullable = (field: TextField) => {
       const value = user[field];
       if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
+      const normalized = value ?? undefined;
+      (values as any)[field] = normalized;
       updateSet[field] = normalized;
     };
 

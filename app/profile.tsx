@@ -89,14 +89,14 @@ export default function ProfileScreen() {
 
           {/* User Info */}
           <View className="gap-4">
-            {/* User ID */}
+            {/* Member Code */}
             <View className="bg-surface rounded-lg p-4 gap-2">
               <View className="flex-row items-center gap-2">
                 <MaterialIcons name="badge" size={20} color={colors.primary} />
-                <Text className="text-sm text-muted">會員 ID</Text>
+                <Text className="text-sm text-muted">會員編號</Text>
               </View>
               <Text className="text-base font-semibold text-foreground ml-8">
-                {user.id}
+                {user.memberCode || `SM${String(user.id).padStart(6, '0')}`}
               </Text>
             </View>
           </View>

@@ -23,9 +23,9 @@ async function syncUser(userInfo: {
   const lastSignedIn = new Date();
   await upsertUser({
     openId: userInfo.openId,
-    name: userInfo.name || null,
-    email: userInfo.email ?? null,
-    loginMethod: userInfo.loginMethod ?? userInfo.platform ?? null,
+    name: userInfo.name || undefined,
+    email: userInfo.email ?? undefined,
+    loginMethod: userInfo.loginMethod ?? userInfo.platform ?? undefined,
     lastSignedIn,
   });
   const saved = await getUserByOpenId(userInfo.openId);

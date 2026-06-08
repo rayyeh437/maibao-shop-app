@@ -20,6 +20,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<"auth" | "verify" | "reset">("auth");
   const [verificationCode, setVerificationCode] = useState("");
+  const [rememberMe, setRememberMe] = useState(true);
 
   const handleAuth = async () => {
     if (!email || !password) {
@@ -61,7 +62,7 @@ export default function LoginScreen() {
       } else {
         // Save session token and user info to AsyncStorage
         if (data.user && data.sessionToken) {
-          await saveSession(data.sessionToken, data.user);
+          await saveSession(data.sessionToken, data.user, rememberMe);
         }
         Alert.alert("成功", "登入成功");
         router.push("/(tabs)");
@@ -333,14 +334,38 @@ export default function LoginScreen() {
           </View>
 
           {isLogin && (
-            <TouchableOpacity
-              onPress={() => setStep("reset")}
-              className="items-end"
-            >
-              <Text className="text-sm text-primary font-semibold">
-                忘記密碼？
-              </Text>
-            </TouchableOpacity>
+            <View className="flex-row items-center justify-between">
+              <TouchableOpacity
+                onPress={() => setRememberMe(!rememberMe)}
+                style={{ flexDirection: 'row', alignItems: 'center' }}
+              >
+                <View
+                  style={{
+                    width: 20,
+                    height: 20,
+                    borderRadius: 4,
+                    borderWidth: 2,
+                    borderColor: rememberMe ? colors.primary : colors.border,
+                    backgroundColor: rememberMe ? colors.primary : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginRight: 8,
+                  }}
+                >
+                  {rememberMe && (
+                    <MaterialIcons name="check" size={14} color="white" />
+                  )}
+                </View>
+                <Text className="text-sm text-foreground">保持登入</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setStep("reset")}
+              >
+                <Text className="text-sm text-primary font-semibold">
+                  忘記密碼？
+                </Text>
+              </TouchableOpacity>
+            </View>
           )}
 
           <TouchableOpacity
@@ -364,6 +389,24 @@ export default function LoginScreen() {
                 {isLogin ? "立即註冊" : "登入"}
               </Text>
             </TouchableOpacity>
+          </View>
+
+          {/* 資料使用說明與隱私權條款告知 */}
+          <View className="mt-6 px-2">
+            <Text className="text-xs text-muted text-center leading-5">
+              {isLogin
+                ? "繼續登入即表示您同意本平台的《服務條款》及《隱私權政策》。"
+                : "註冊即表示您已閱讀並同意本平台的《服務條款》及《隱私權政策》。"}
+            </Text>
+            <View className="mt-3 bg-surface rounded-lg p-3 border border-border">
+              <Text className="text-xs text-muted leading-5">
+                • 您的個人資料（包含姓名、電子郵件、電話、地址等）僅用於訂單處理及服務提供。{"\n"}
+                • 我們不會將您的資料出售或分享給第三方，除非為完成訂單配送所必須。{"\n"}
+                • 您可以隨時在個人設定中查看、修改或刪除您的個人資料。{"\n"}
+                • 帳戶密碼採用加密儲存，我們無法查看您的原始密碼。{"\n"}
+                • 如有任何資料保護相關問題，請聯繫客服。
+              </Text>
+            </View>
           </View>
         </View>
       </ScrollView>

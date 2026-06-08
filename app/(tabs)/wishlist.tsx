@@ -233,7 +233,15 @@ export default function WishlistScreen() {
         : 0;
 
     return (
-      <View className="bg-surface rounded-lg p-4 border border-border gap-3 mb-3">
+      <TouchableOpacity
+        activeOpacity={0.7}
+        onPress={() => {
+          if (!isSelectMode) {
+            router.push({ pathname: "/product-detail", params: { productId: item.id } });
+          }
+        }}
+        className="bg-surface rounded-lg p-4 border border-border gap-3 mb-3"
+      >
         {/* Product Header */}
         <View className="flex-row gap-3">
           {/* Checkbox (in select mode) */}
@@ -307,7 +315,7 @@ export default function WishlistScreen() {
             </TouchableOpacity>
           </View>
         )}
-      </View>
+      </TouchableOpacity>
     );
   };
 

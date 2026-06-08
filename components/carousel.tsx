@@ -3,6 +3,7 @@ import {
   View,
   ScrollView,
   Image,
+  Text,
   TouchableOpacity,
   Dimensions,
   NativeScrollEvent,

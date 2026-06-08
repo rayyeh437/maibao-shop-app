@@ -230,3 +230,31 @@
 - [x] 編輯個人資料填寫地址後自動保存到儲存的地址列表
 - [x] 自動設定為預設地址
 - [x] 地址標籤為「個人資料地址」
+
+## 第十五階段：認證修復與登入優化
+
+- [x] 修復身份驗證：前端已登入但 API 返回未授權（保存個人資料時）
+- [x] 新增「保持登入」勾選方塊到登入頁面
+
+## 第十六階段：用戶 ID 格式化（會員編號）
+
+- [x] 新增 memberCode 欄位（SM + 6位隨機數字）到用戶資料表
+- [x] 註冊時自動生成唯一的 memberCode
+- [x] 確保 memberCode 不重複
+- [x] 前端顯示 memberCode 作為會員編號
+- [x] 願望清單商品可點擊查看商品詳情
+- [x] 登入與註冊頁面加上資料使用說明、隱私權條款等告知事項
+
+## 第十七階段：系統完整性檢查
+
+- [x] API 伺服器健康檢查（/api/health）正常
+- [x] 註冊端點（/api/auth/register）正常
+- [x] 登入端點（/api/auth/login）正常
+- [x] 用戶資訊端點（/api/auth/me）正常
+- [x] 登出端點（/api/auth/logout）正常
+- [x] tRPC addresses.list 端點正常
+- [x] tRPC orders.list 端點正常
+- [x] tRPC auth.updateProfile 端點正常
+- [x] tRPC products.featured 端點正常
+- [x] TypeScript 編譯 0 錯誤
+- [x] Vitest 測試全部通過（18 passed, 1 skipped）

@@ -2,13 +2,14 @@ import { initializeApp } from "firebase/app";
 import {
   getAuth,
   initializeAuth,
-  getReactNativePersistence,
   GoogleAuthProvider,
   FacebookAuthProvider,
   signInWithRedirect,
   getRedirectResult,
   signInWithCredential,
 } from "firebase/auth";
+// @ts-ignore - getReactNativePersistence may not be in type definitions
+import { getReactNativePersistence } from "firebase/auth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 
@@ -32,7 +33,7 @@ if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.proj
 }
 
 // 初始化 Firebase
-let app;
+let app: any;
 try {
   app = initializeApp(firebaseConfig);
   console.log("✅ Firebase 初始化成功");
@@ -42,7 +43,7 @@ try {
 }
 
 // 初始化 Auth
-let auth;
+let auth: any;
 try {
   if (Platform.OS === "web") {
     auth = getAuth(app);

@@ -29,7 +29,7 @@ export default function FirebaseCallback() {
 
           // 將 Firebase 用戶信息存儲到本地
           const userInfo: Auth.User = {
-            id: user.uid,
+            id: 0,
             openId: user.uid,
             name: user.displayName || user.email || "User",
             email: user.email || "",
