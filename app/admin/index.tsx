@@ -1,5 +1,7 @@
 import { ScrollView, Text, View, TouchableOpacity } from "react-native";
 import { useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
@@ -76,8 +78,59 @@ function AdminMenuItem({ icon, title, description, onPress, color }: AdminMenuIt
 export default function AdminDashboard() {
   const router = useRouter();
   const colors = useColors();
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [username, setUsername] = useState("");
+
+  useEffect(() => {
+    checkAuth();
+  }, []);
+
+  const checkAuth = async () => {
+    try {
+      const token = await AsyncStorage.getItem("adminToken");
+      const user = await AsyncStorage.getItem("adminUsername");
+      if (!token) {
+        router.replace("/admin-login");
+      } else {
+        setIsAuthenticated(true);
+        setUsername(user || "");
+      }
+    } catch (error) {
+      router.replace("/admin-login");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await AsyncStorage.removeItem("adminToken");
+    await AsyncStorage.removeItem("adminUsername");
+    router.replace("/admin-login");
+  };
+
+  if (loading) {
+    return (
+      <ScreenContainer className="p-4">
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <Text style={{ color: colors.muted }}>載入中...</Text>
+        </View>
+      </ScreenContainer>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return null;
+  }
 
   const menuItems = [
+    {
+      icon: "dashboard",
+      title: "數據統計",
+      description: "銷售統計和業務趨勢",
+      onPress: () => router.push("/admin/dashboard"),
+      color: "#EC4899",
+    },
     {
       icon: "shopping-cart",
       title: "商品管理",
@@ -118,25 +171,47 @@ export default function AdminDashboard() {
   return (
     <ScreenContainer className="p-4">
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ marginBottom: 24 }}>
-          <Text
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 24,
+          }}
+        >
+          <View>
+            <Text
+              style={{
+                fontSize: 24,
+                fontWeight: "bold",
+                color: colors.foreground,
+                marginBottom: 4,
+              }}
+            >
+              後台管理
+            </Text>
+            <Text
+              style={{
+                fontSize: 14,
+                color: colors.muted,
+              }}
+            >
+              歡迎，{username}
+            </Text>
+          </View>
+          <TouchableOpacity
             style={{
-              fontSize: 24,
-              fontWeight: "bold",
-              color: colors.foreground,
-              marginBottom: 8,
+              backgroundColor: colors.error,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+              borderRadius: 6,
             }}
+            onPress={handleLogout}
           >
-            後台管理
-          </Text>
-          <Text
-            style={{
-              fontSize: 14,
-              color: colors.muted,
-            }}
-          >
-            管理您的 SIMENG 賣場
-          </Text>
+            <Text style={{ color: colors.background, fontWeight: "600", fontSize: 12 }}>
+              登出
+            </Text>
+          </TouchableOpacity>
         </View>
 
         <View>

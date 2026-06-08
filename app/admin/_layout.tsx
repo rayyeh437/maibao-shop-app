@@ -53,6 +53,18 @@ export default function AdminLayout() {
           title: "公告管理",
         }}
       />
+      <Stack.Screen
+        name="product-form"
+        options={{
+          title: "商品表單",
+        }}
+      />
+      <Stack.Screen
+        name="dashboard"
+        options={{
+          title: "數據統計",
+        }}
+      />
     </Stack>
   );
 }

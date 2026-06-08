@@ -1,5 +1,6 @@
 import { ScrollView, Text, View, TouchableOpacity, FlatList, Alert } from "react-native";
 import { useState, useEffect } from "react";
+import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
@@ -16,6 +17,7 @@ interface Product {
 
 export default function ProductsAdmin() {
   const colors = useColors();
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -147,6 +149,7 @@ export default function ProductsAdmin() {
               alignItems: "center",
               gap: 6,
             }}
+            onPress={() => router.push("/admin/product-form")}
           >
             <MaterialIcons name="add" size={18} color={colors.background} />
             <Text style={{ color: colors.background, fontWeight: "600" }}>
