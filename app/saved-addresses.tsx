@@ -184,13 +184,10 @@ export default function SavedAddressesScreen() {
   return (
     <ScreenContainer className="p-0">
       {/* Toast Container */}
-      {toasts.map((toast) => (
-        <Toast
-          key={toast.id}
-          message={toast}
-          onDismiss={dismiss}
-        />
-      ))}
+      <Toast
+        toasts={toasts}
+        onDismiss={dismiss}
+      />
 
       {/* Header */}
       <View className="bg-white px-4 py-3 flex-row items-center justify-between border-b border-border">
