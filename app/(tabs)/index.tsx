@@ -40,7 +40,7 @@ export default function HomeScreen() {
   };
 
   const handleProfilePress = () => {
-    router.push("/login");
+    router.push("/profile");
   };
 
   return (

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, TextInput } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { startOAuthLogin } from "@/constants/oauth";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -12,14 +13,44 @@ export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = () => {
-    // TODO: 實現登入邏輯
-    console.log("Login attempt with:", { email, password });
+  const handleLogin = async () => {
+    // 使用 OAuth 登入
+    setLoading(true);
+    try {
+      await startOAuthLogin();
+    } catch (error) {
+      Alert.alert("登入失敗", "無法啟動登入流程，請稍後重試");
+      console.error("Login error:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleSignUp = () => {
-    // TODO: 導向註冊頁面
+  const handleSignUp = async () => {
+    // 使用 OAuth 註冊
+    setLoading(true);
+    try {
+      // 導向 OAuth 註冊頁面
+      const redirectUri = require("@/constants/oauth").getRedirectUri();
+      const state = require("@/constants/oauth").encodeState(redirectUri);
+      const { OAUTH_PORTAL_URL, APP_ID } = require("@/constants/oauth");
+
+      const url = new URL(`${OAUTH_PORTAL_URL}/app-auth`);
+      url.searchParams.set("appId", APP_ID);
+      url.searchParams.set("redirectUri", redirectUri);
+      url.searchParams.set("state", state);
+      url.searchParams.set("type", "signUp");
+
+      const { Linking } = require("react-native");
+      await Linking.openURL(url.toString());
+    } catch (error) {
+      Alert.alert("註冊失敗", "無法啟動註冊流程，請稍後重試");
+      console.error("Sign up error:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -105,11 +136,12 @@ export default function LoginScreen() {
           {/* Login Button */}
           <TouchableOpacity
             onPress={handleLogin}
-            className="bg-primary rounded-lg py-4 items-center mt-4"
-            style={{ opacity: email && password ? 1 : 0.6 }}
-            disabled={!email || !password}
+            className="bg-primary rounded-lg py-4 items-center mt-4 flex-row justify-center gap-2"
+            disabled={loading}
+            style={{ opacity: loading ? 0.6 : 1 }}
           >
-            <Text className="text-white font-bold text-lg">登入</Text>
+            {loading && <ActivityIndicator color="white" />}
+            <Text className="text-white font-bold text-lg">使用 Manus 登入</Text>
           </TouchableOpacity>
 
           {/* Divider */}
@@ -119,29 +151,17 @@ export default function LoginScreen() {
             <View className="flex-1 h-px bg-border" />
           </View>
 
-          {/* Social Login */}
-          <View className="gap-3">
-            {/* Google Login */}
-            <TouchableOpacity className="flex-row items-center justify-center border border-border rounded-lg py-3 gap-2">
-              <MaterialIcons name="g-translate" size={20} color={colors.foreground} />
-              <Text className="font-semibold text-foreground">
-                使用 Google 登入
-              </Text>
-            </TouchableOpacity>
-
-            {/* Facebook Login */}
-            <TouchableOpacity className="flex-row items-center justify-center border border-border rounded-lg py-3 gap-2">
-              <MaterialIcons name="share" size={20} color={colors.foreground} />
-              <Text className="font-semibold text-foreground">
-                使用 Facebook 登入
-              </Text>
-            </TouchableOpacity>
+          {/* Note: OAuth handles multiple login methods */}
+          <View className="bg-blue-50 rounded-lg p-4 items-center">
+            <Text className="text-sm text-blue-700 text-center">
+              點擊「使用 Manus 登入」以使用 Google、Facebook 或其他社群帳戶登入
+            </Text>
           </View>
 
           {/* Sign Up Link */}
           <View className="flex-row items-center justify-center gap-2 mt-6">
             <Text className="text-sm text-muted">還沒有帳戶？</Text>
-            <TouchableOpacity onPress={handleSignUp}>
+            <TouchableOpacity onPress={handleSignUp} disabled={loading}>
               <Text className="text-sm text-primary font-bold">
                 立即註冊
               </Text>
