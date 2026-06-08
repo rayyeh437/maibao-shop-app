@@ -5,7 +5,10 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
-import { createContext } from "./context";
+import { createContext } from "./_core/context";
+import { eq } from "drizzle-orm";
+import { users } from "../drizzle/schema";
+import { getDb } from "./db";
 import type { Request, Response } from "express";
 import cookieParser from "cookie-parser";
 import { sdk } from "./sdk";
@@ -155,7 +158,7 @@ async function startServer() {
   });
 
   // 獲取用戶個人資料
-  app.get("/api/auth/profile", (req, res) => {
+  app.get("/api/auth/profile", async (req, res) => {
     console.log("[Auth] GET /api/auth/profile");
     try {
       const sessionToken = req.cookies.manus_session;
@@ -163,16 +166,34 @@ async function startServer() {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
-      // 這裡應該從數據庫查詢用戶資料
-      // 現在返回基本信息
+      // 驗證使用者
+      const context = await createContext({ req });
+      if (!context.user) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // 從數據庫查詢用戶資料
+      const db = getDb();
+      const user = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, context.user.id))
+        .limit(1)
+        .execute()
+        .then((rows) => rows[0]);
+
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
       res.json({
-        name: "",
-        email: "",
-        phone: "",
-        address: "",
-        city: "",
-        district: "",
-        zipCode: "",
+        name: user.name || "",
+        email: user.email || "",
+        phone: user.phone || "",
+        address: user.address || "",
+        city: user.city || "",
+        district: user.district || "",
+        zipCode: user.zipCode || "",
       });
     } catch (error) {
       console.error("[Auth] Error getting profile:", error);
@@ -181,11 +202,17 @@ async function startServer() {
   });
 
   // 更新用戶個人資料
-  app.put("/api/auth/profile", (req, res) => {
+  app.put("/api/auth/profile", async (req, res) => {
     console.log("[Auth] PUT /api/auth/profile", req.body);
     try {
       const sessionToken = req.cookies.manus_session;
       if (!sessionToken) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      // 驗證使用者
+      const context = await createContext({ req });
+      if (!context.user) {
         return res.status(401).json({ error: "Not authenticated" });
       }
 
@@ -196,8 +223,22 @@ async function startServer() {
         return res.status(400).json({ error: "Name is required" });
       }
 
-      // 這裡應該更新數據庫中的用戶資料
-      // 現在只返回成功響應
+      // 更新數據庫中的用戶資料
+      const db = getDb();
+      await db
+        .update(users)
+        .set({
+          name,
+          phone: phone || null,
+          address: address || null,
+          city: city || null,
+          district: district || null,
+          zipCode: zipCode || null,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, context.user.id))
+        .execute();
+
       res.json({
         success: true,
         message: "Profile updated successfully",

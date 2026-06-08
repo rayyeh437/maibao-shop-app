@@ -31,6 +31,16 @@ export const users = mysqlTable("users", {
   isVerified: int("isVerified").default(0),
   /** 帳戶是否被禁用 */
   isDisabled: int("isDisabled").default(0),
+  /** 用戶電話 */
+  phone: varchar("phone", { length: 20 }),
+  /** 用戶地址 */
+  address: text("address"),
+  /** 城市 */
+  city: varchar("city", { length: 50 }),
+  /** 鄉鎮市區 */
+  district: varchar("district", { length: 50 }),
+  /** 郵遞區號 */
+  zipCode: varchar("zipCode", { length: 10 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
