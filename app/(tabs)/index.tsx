@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { ScrollView, Text, View, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import * as WebBrowser from "expo-web-browser";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { Carousel, type CarouselItem } from "@/components/carousel";
@@ -41,6 +42,13 @@ export default function HomeScreen() {
 
   const handleProfilePress = () => {
     router.push("/profile");
+  };
+
+  const handleBuyProduct = async (productName: string) => {
+    // 導向賣貨便賣場
+    // 可以依據商品類別設定不同的賣場 URL
+    const shopUrl = "https://myship.7-11.com.tw/general/detail/GM2511178467088";
+    await WebBrowser.openBrowserAsync(shopUrl);
   };
 
   return (
@@ -95,7 +103,7 @@ export default function HomeScreen() {
             <View className="gap-3">
               <Text className="text-lg font-bold text-foreground">精選商品</Text>
               <View className="gap-3">
-                {/* Product Card 1 */}
+                {/* Product Card 1 - Preorder */}
                 <View className="bg-surface rounded-lg p-4 border border-border gap-3">
                   <View className="flex-row gap-3">
                     <View className="w-20 h-20 bg-background rounded-lg items-center justify-center">
@@ -110,9 +118,12 @@ export default function HomeScreen() {
                       <MaterialIcons name="favorite-border" size={24} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
+                  <TouchableOpacity className="bg-primary rounded-lg py-2 items-center">
+                    <Text className="text-white font-semibold text-sm">加入預購購物車</Text>
+                  </TouchableOpacity>
                 </View>
 
-                {/* Product Card 2 */}
+                {/* Product Card 2 - Regular Product */}
                 <View className="bg-surface rounded-lg p-4 border border-border gap-3">
                   <View className="flex-row gap-3">
                     <View className="w-20 h-20 bg-background rounded-lg items-center justify-center">
@@ -127,6 +138,12 @@ export default function HomeScreen() {
                       <MaterialIcons name="favorite" size={24} color={colors.primary} />
                     </TouchableOpacity>
                   </View>
+                  <TouchableOpacity
+                    onPress={() => handleBuyProduct("特別版寶可夢公仔套組")}
+                    className="bg-primary rounded-lg py-2 items-center"
+                  >
+                    <Text className="text-white font-semibold text-sm">前往購買</Text>
+                  </TouchableOpacity>
                 </View>
               </View>
             </View>
