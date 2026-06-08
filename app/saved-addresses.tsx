@@ -59,12 +59,11 @@ export default function SavedAddressesScreen() {
 
   // 如果查詢出錯，顯示空狀態
   useEffect(() => {
-    if (isError) {
+    if (isError && queryError) {
       setIsLoading(false);
       setAddresses([]);
-      error(queryError?.message || "無法載入地址列表", 2000);
     }
-  }, [isError, queryError]);
+  }, [isError]);
 
   // 新增地址 mutation
   const createAddressMutation = useMutation({
