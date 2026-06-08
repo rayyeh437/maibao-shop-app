@@ -91,29 +91,56 @@ export default function EditProfileScreen() {
         throw new Error("User ID not found");
       }
 
-      await trpc.auth.updateProfile.mutate({
-        userId: user.id,
-        name: profile.name,
-        phone: profile.phone || undefined,
-        address: profile.address || undefined,
-        city: profile.city || undefined,
-        district: profile.district || undefined,
-        zipCode: profile.zipCode || undefined,
+      const apiBaseUrl = getApiBaseUrl();
+      const response = await fetch(`${apiBaseUrl}/trpc/auth.updateProfile`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({
+          json: {
+            userId: user.id,
+            name: profile.name,
+            phone: profile.phone || undefined,
+            address: profile.address || undefined,
+            city: profile.city || undefined,
+            district: profile.district || undefined,
+            zipCode: profile.zipCode || undefined,
+          },
+        }),
       });
+
+      if (!response.ok) {
+        throw new Error(`Failed to update profile: ${response.statusText}`);
+      }
 
       // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
       if (profile.address && profile.city && profile.district) {
         try {
           // 使用 tRPC 建立地址
-          await trpc.addresses.create.mutate({
-            name: "個人資料地址",
-            phone: profile.phone || "",
-            address: profile.address,
-            city: profile.city,
-            district: profile.district,
-            zipCode: profile.zipCode || null,
-            isDefault: 1,
+          const addressResponse = await fetch(`${apiBaseUrl}/trpc/addresses.create`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            credentials: "include",
+            body: JSON.stringify({
+              json: {
+                name: "個人資料地址",
+                phone: profile.phone || "",
+                address: profile.address,
+                city: profile.city,
+                district: profile.district,
+                zipCode: profile.zipCode || null,
+                isDefault: 1,
+              },
+            }),
           });
+
+          if (!addressResponse.ok) {
+            console.warn("[EditProfile] Error saving address:", addressResponse.statusText);
+          }
         } catch (addressError) {
           console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
         }
