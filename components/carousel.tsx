@@ -95,7 +95,7 @@ export function Carousel({
         style={{ width: screenWidth, height }}
         className="bg-surface items-center justify-center"
       >
-        <View className="text-muted">沒有圖片</View>
+        <Text className="text-muted">沒有圖片</Text>
       </View>
     );
   }
