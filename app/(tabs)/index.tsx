@@ -2,25 +2,71 @@ import { ScrollView, Text, View, TouchableOpacity, Image } from "react-native";
 import { useRouter } from "expo-router";
 
 import { ScreenContainer } from "@/components/screen-container";
+import { Carousel, type CarouselItem } from "@/components/carousel";
+
+// 輪播圖片數據 - 可替換為您的實際圖片
+const CAROUSEL_ITEMS: CarouselItem[] = [
+  {
+    id: "1",
+    imageUrl:
+      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=300&fit=crop",
+    title: "新品上市",
+  },
+  {
+    id: "2",
+    imageUrl:
+      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&h=300&fit=crop",
+    title: "特價優惠",
+  },
+  {
+    id: "3",
+    imageUrl:
+      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&h=300&fit=crop",
+    title: "限時活動",
+  },
+];
 
 export default function HomeScreen() {
   const router = useRouter();
+
+  const handleCarouselPress = () => {
+    // 輪播圖片點擊時導向賣場
+    router.push("/(tabs)/shop" as any);
+  };
 
   return (
     <ScreenContainer className="p-0">
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1">
-          {/* Hero Section with Logo */}
-          <View className="bg-gradient-to-b from-primary to-secondary px-6 pt-8 pb-12 items-center gap-4">
+          {/* Brand Tagline Section */}
+          <View className="bg-gradient-to-r from-primary to-secondary px-6 py-3">
+            <Text className="text-white text-center font-semibold text-sm">
+              ⚡ 快速出貨 • 安心購物 • 貨到付款 ⚡
+            </Text>
+          </View>
+
+          {/* Logo and Hero Section */}
+          <View className="bg-gradient-to-b from-primary to-secondary px-6 pt-6 pb-4 items-center gap-3">
             <Image
-              source={require("@/assets/images/company-logo.png")}
-              style={{ width: 120, height: 120 }}
+              source={require("@/assets/images/icon.png")}
+              style={{ width: 100, height: 100 }}
               resizeMode="contain"
             />
-            <Text className="text-3xl font-bold text-white text-center">SIMENG</Text>
+            <Text className="text-3xl font-bold text-white">SIMENG</Text>
             <Text className="text-base text-white text-center opacity-90">
               快速、安全、便利的線上購物平台
             </Text>
+          </View>
+
+          {/* Carousel Section */}
+          <View className="bg-background py-2">
+            <Carousel
+              items={CAROUSEL_ITEMS}
+              autoPlay={true}
+              autoPlayInterval={5000}
+              height={200}
+              onItemPress={handleCarouselPress}
+            />
           </View>
 
           {/* Main Content */}
