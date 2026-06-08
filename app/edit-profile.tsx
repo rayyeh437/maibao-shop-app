@@ -165,7 +165,16 @@ export default function EditProfileScreen() {
               onChangeText={(text) => setProfile({ ...profile, name: text })}
               placeholder="請輸入姓名"
               placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground"
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                color: colors.foreground,
+                fontSize: 16,
+                fontFamily: 'System',
+              }}
               editable={!saving}
             />
           </View>
@@ -177,7 +186,17 @@ export default function EditProfileScreen() {
               value={profile.email}
               placeholder="電子郵件"
               placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground bg-gray-100"
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                color: colors.foreground,
+                fontSize: 16,
+                fontFamily: 'System',
+                backgroundColor: '#f5f5f5',
+              }}
               editable={false}
             />
             <Text className="text-xs text-muted">電子郵件無法修改</Text>
@@ -191,9 +210,19 @@ export default function EditProfileScreen() {
               onChangeText={(text) => setProfile({ ...profile, phone: text })}
               placeholder="請輸入電話號碼"
               placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground"
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                color: colors.foreground,
+                fontSize: 16,
+                fontFamily: 'System',
+              }}
               keyboardType="phone-pad"
               editable={!saving}
+              selectTextOnFocus
             />
           </View>
 
@@ -205,7 +234,16 @@ export default function EditProfileScreen() {
               onChangeText={(text) => setProfile({ ...profile, address: text })}
               placeholder="請輸入街道地址"
               placeholderTextColor={colors.muted}
-              className="border border-border rounded-lg px-4 py-3 text-foreground"
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                color: colors.foreground,
+                fontSize: 16,
+                fontFamily: 'System',
+              }}
               editable={!saving}
             />
           </View>
