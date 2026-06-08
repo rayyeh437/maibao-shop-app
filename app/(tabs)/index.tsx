@@ -9,25 +9,22 @@ import { Carousel, type CarouselItem } from "@/components/carousel";
 import { CategoryMenu, DEFAULT_CATEGORIES } from "@/components/category-menu";
 import { useColors } from "@/hooks/use-colors";
 
-// 輪播圖片數據 - 可替換為您的實際圖片
+// 輪播圖片數據 - 寶可夢 30 週年慶典商品
 const CAROUSEL_ITEMS: CarouselItem[] = [
   {
     id: "1",
-    imageUrl:
-      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&h=300&fit=crop",
-    title: "新品上市",
+    imageUrl: require("@/assets/images/carousel-1.webp"),
+    title: "寶可夢卡牌",
   },
   {
     id: "2",
-    imageUrl:
-      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&h=300&fit=crop",
-    title: "特價優惠",
+    imageUrl: require("@/assets/images/carousel-2.jpg"),
+    title: "收藏盒組",
   },
   {
     id: "3",
-    imageUrl:
-      "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?w=600&h=300&fit=crop",
-    title: "限時活動",
+    imageUrl: require("@/assets/images/carousel-3.jpg"),
+    title: "卡牌包裝",
   },
 ];
 
