@@ -8,7 +8,6 @@ import { ScreenContainer } from "@/components/screen-container";
 import { TaiwanAddressSelector } from "@/components/taiwan-address-selector";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
-import { getApiBaseUrl } from "@/constants/oauth";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { Toast } from "@/components/toast";
@@ -24,6 +23,7 @@ interface UserProfile {
 }
 
 export default function EditProfileScreen() {
+  // Import React hooks at the top is sufficient
   const router = useRouter();
   const colors = useColors();
   const { user, loading: authLoading } = useAuth();
@@ -91,56 +91,34 @@ export default function EditProfileScreen() {
         throw new Error("User ID not found");
       }
 
-      const apiBaseUrl = getApiBaseUrl();
-      const response = await fetch(`${apiBaseUrl}/api/trpc/auth.updateProfile`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          json: {
-            userId: user.id,
-            name: profile.name,
-            phone: profile.phone || undefined,
-            address: profile.address || undefined,
-            city: profile.city || undefined,
-            district: profile.district || undefined,
-            zipCode: profile.zipCode || undefined,
-          },
-        }),
+      // 使用 tRPC 客戶端更新個人資料
+      const updateResult = await trpc.auth.updateProfile.mutate({
+        userId: user.id,
+        name: profile.name,
+        phone: profile.phone || undefined,
+        address: profile.address || undefined,
+        city: profile.city || undefined,
+        district: profile.district || undefined,
+        zipCode: profile.zipCode || undefined,
       });
 
-      if (!response.ok) {
-        throw new Error(`Failed to update profile: ${response.statusText}`);
+      if (!updateResult.success) {
+        throw new Error("Failed to update profile");
       }
 
       // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
       if (profile.address && profile.city && profile.district) {
         try {
           // 使用 tRPC 建立地址
-          const addressResponse = await fetch(`${apiBaseUrl}/api/trpc/addresses.create`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            credentials: "include",
-            body: JSON.stringify({
-              json: {
-                name: "個人資料地址",
-                phone: profile.phone || "",
-                address: profile.address,
-                city: profile.city,
-                district: profile.district,
-                zipCode: profile.zipCode || null,
-                isDefault: 1,
-              },
-            }),
+          await trpc.addresses.create.mutate({
+            name: "個人資料地址",
+            phone: profile.phone || "",
+            address: profile.address,
+            city: profile.city,
+            district: profile.district,
+            zipCode: profile.zipCode || null,
+            isDefault: 1,
           });
-
-          if (!addressResponse.ok) {
-            console.warn("[EditProfile] Error saving address:", addressResponse.statusText);
-          }
         } catch (addressError) {
           console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
         }
@@ -150,7 +128,7 @@ export default function EditProfileScreen() {
       setTimeout(() => router.back(), 500);
     } catch (error) {
       console.error("[EditProfile] Error saving profile:", error);
-      showError("保存個人資料時出錯", 2000);
+      showError(error instanceof Error ? error.message : "保存個人資料時出錯", 2000);
     } finally {
       setSaving(false);
     }
