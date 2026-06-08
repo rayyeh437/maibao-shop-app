@@ -91,58 +91,6 @@ export default function HomeScreen() {
 
           {/* Main Content */}
           <View className="px-6 py-8 gap-6">
-            {/* Features Section */}
-            <View className="gap-3">
-              <Text className="text-2xl font-bold text-foreground">
-                為什麼選擇 SIMENG？
-              </Text>
-              <View className="gap-3">
-                {/* Feature 1 */}
-                <View className="flex-row gap-4 items-start">
-                  <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                    <MaterialIcons name="local-shipping" size={24} color="white" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-semibold text-foreground mb-1">
-                      貨到付款
-                    </Text>
-                    <Text className="text-sm text-muted">
-                      收到商品後再付款，安心又放心
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Feature 2 */}
-                <View className="flex-row gap-4 items-start">
-                  <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                    <MaterialIcons name="local-fire-department" size={24} color="white" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-semibold text-foreground mb-1">
-                      快速出貨
-                    </Text>
-                    <Text className="text-sm text-muted">
-                      訂單快速處理，最快當日出貨
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Feature 3 */}
-                <View className="flex-row gap-4 items-start">
-                  <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                    <MaterialIcons name="verified" size={24} color="white" />
-                  </View>
-                  <View className="flex-1">
-                    <Text className="font-semibold text-foreground mb-1">
-                      品質保證
-                    </Text>
-                    <Text className="text-sm text-muted">
-                      精選商品，品質有保障
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </View>
 
             {/* Footer Section - Why Choose Us & Contact */}
             <View className="bg-gray-50 px-6 py-8 mt-8 gap-8">
