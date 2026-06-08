@@ -13,18 +13,18 @@ import { useColors } from "@/hooks/use-colors";
 const CAROUSEL_ITEMS: CarouselItem[] = [
   {
     id: "1",
-    imageUrl: require("@/assets/images/carousel-1.webp"),
-    title: "寶可夢卡牌",
+    imageUrl: require("@/assets/images/carousel-1.jpg"),
+    title: "寶可夢卡牌盒",
   },
   {
     id: "2",
     imageUrl: require("@/assets/images/carousel-2.jpg"),
-    title: "收藏盒組",
+    title: "寶可夢收藏盒",
   },
   {
     id: "3",
-    imageUrl: require("@/assets/images/carousel-3.jpg"),
-    title: "卡牌包裝",
+    imageUrl: require("@/assets/images/carousel-3.webp"),
+    title: "寶可夢卡牌",
   },
 ];
 
