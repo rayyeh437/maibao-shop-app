@@ -1,3 +1,15 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Font display optimization to prevent layout shifts */
+@layer base {
+  @font-face {
+    font-display: swap;
+  }
+}
+
+/* Image optimization for better LCP */
+img {
+  content-visibility: auto;
+}
