@@ -92,6 +92,34 @@ export default function EditProfileScreen() {
       });
 
       if (response.ok) {
+        // 如果填寫了地址，將其添加到儲存的地址列表並設為預設
+        if (profile.address && profile.city && profile.district) {
+          try {
+            const addressResponse = await fetch("https://3000-i4bwmdj54jdwtfkleqhnb-abb90cae.sg1.manus.computer/api/addresses/create", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              credentials: "include",
+              body: JSON.stringify({
+                name: "個人資料地址",
+                phone: profile.phone || "",
+                address: profile.address,
+                city: profile.city,
+                district: profile.district,
+                zipCode: profile.zipCode,
+                isDefault: 1, // 設為預設地址
+              }),
+            });
+
+            if (!addressResponse.ok) {
+              console.warn("[EditProfile] Failed to save address to saved-addresses");
+            }
+          } catch (addressError) {
+            console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
+          }
+        }
+
         Alert.alert("成功", "個人資料已保存");
         router.back();
       } else {
