@@ -45,6 +45,7 @@ export default function EditProfileScreen() {
   
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [phoneError, setPhoneError] = useState<string>("");
 
   useEffect(() => {
     // 等待用戶數據加載完成後再加載用戶資料
@@ -75,6 +76,32 @@ export default function EditProfileScreen() {
     }
   };
 
+  const validatePhone = (phone: string): string => {
+    if (!phone.trim()) {
+      return "";
+    }
+    const digitsOnly = phone.replace(/\D/g, "");
+    if (digitsOnly.length === 0) {
+      return "";
+    }
+    if (digitsOnly.length < 10) {
+      return "電話號碼至少需要 10 位數字";
+    }
+    if (digitsOnly.length > 10) {
+      return "電話號碼最多 10 位數字";
+    }
+    if (!/^\d{10}$/.test(digitsOnly)) {
+      return "電話號碼格式無效";
+    }
+    return "";
+  };
+
+  const handlePhoneChange = (text: string) => {
+    setProfile({ ...profile, phone: text });
+    const error = validatePhone(text);
+    setPhoneError(error);
+  };
+
   const handleSaveProfile = async () => {
     // 驗證必填字段
     if (!profile.name.trim()) {
@@ -82,8 +109,11 @@ export default function EditProfileScreen() {
       return;
     }
 
-    if (profile.phone && !/^\d{10}$/.test(profile.phone.replace(/\D/g, ""))) {
-      Alert.alert("驗證錯誤", "請輸入有效的電話號碼");
+    // 驗證電話號碼
+    const phoneValidationError = validatePhone(profile.phone);
+    if (profile.phone && phoneValidationError) {
+      setPhoneError(phoneValidationError);
+      Alert.alert("驗證錯誤", phoneValidationError);
       return;
     }
     try {
@@ -215,12 +245,12 @@ export default function EditProfileScreen() {
             <Text className="text-sm font-semibold text-foreground">電話</Text>
             <TextInput
               value={profile.phone}
-              onChangeText={(text) => setProfile({ ...profile, phone: text })}
-              placeholder="請輸入電話號碼"
+              onChangeText={handlePhoneChange}
+              placeholder="請輸入電話號碼 (10位數字)"
               placeholderTextColor={colors.muted}
               style={{
                 borderWidth: 1,
-                borderColor: colors.border,
+                borderColor: phoneError ? colors.error : colors.border,
                 borderRadius: 8,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
@@ -232,6 +262,11 @@ export default function EditProfileScreen() {
               editable={!saving}
               selectTextOnFocus
             />
+            {phoneError ? (
+              <Text className="text-xs font-medium" style={{ color: colors.error }}>
+                {phoneError}
+              </Text>
+            ) : null}
           </View>
 
           {/* 地址 */}
