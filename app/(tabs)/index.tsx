@@ -46,15 +46,14 @@ export default function HomeScreen() {
           </View>
 
           {/* Logo and Hero Section */}
-          <View className="bg-gradient-to-b from-primary to-secondary px-6 pt-6 pb-4 items-center gap-3">
+          <View className="bg-white px-6 pt-8 pb-6 items-center gap-3">
             <Image
               source={require("@/assets/images/icon.png")}
-              style={{ width: 100, height: 100 }}
+              style={{ width: 120, height: 120 }}
               resizeMode="contain"
             />
-            <Text className="text-3xl font-bold text-white">SIMENG</Text>
-            <Text className="text-base text-white text-center opacity-90">
-              快速、安全、便利的線上購物平台
+            <Text className="text-lg text-foreground text-center font-semibold">
+              夢開始的地方
             </Text>
           </View>
 
