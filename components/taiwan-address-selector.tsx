@@ -45,30 +45,9 @@ export function TaiwanAddressSelector({ value, onChange }: TaiwanAddressSelector
       const districtData = cityData[value.city];
       if (districtData) {
         setDistricts(Object.keys(districtData));
-        // 重置鄉鎮市區
-        onChange({
-          ...value,
-          district: "",
-          zipCode: "",
-        });
       }
     }
   }, [value.city]);
-
-  // 當鄉鎮市區改變時，自動填入郵遞區號
-  useEffect(() => {
-    if (value.city && value.district) {
-      const cityData = getCityData();
-      const districtData = cityData[value.city];
-      if (districtData && districtData[value.district]) {
-        const zipCode = districtData[value.district];
-        onChange({
-          ...value,
-          zipCode: zipCode,
-        });
-      }
-    }
-  }, [value.city, value.district]);
 
   const handleCitySelect = (city: string) => {
     onChange({
@@ -81,9 +60,15 @@ export function TaiwanAddressSelector({ value, onChange }: TaiwanAddressSelector
   };
 
   const handleDistrictSelect = (district: string) => {
+    // 自動填入郵遞區號
+    const cityData = getCityData();
+    const districtData = cityData[value.city];
+    const zipCode = districtData && districtData[district] ? districtData[district] : "";
+    
     onChange({
       ...value,
       district,
+      zipCode,
     });
     setShowDistrictModal(false);
   };
