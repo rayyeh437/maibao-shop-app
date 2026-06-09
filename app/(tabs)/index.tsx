@@ -129,7 +129,7 @@ export default function HomeScreen() {
             className="p-2"
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <MaterialIcons name="account-circle" size={24} color={colors.primary} />
+            <MaterialIcons name="account-circle" size={32} color={colors.primary} />
           </TouchableOpacity>
         </View>
         {/* Search Bar */}
