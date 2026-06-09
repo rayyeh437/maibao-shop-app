@@ -36,7 +36,7 @@ export default function LoginScreen() {
     }
 
     if (!isLogin && !name) {
-      Alert.alert("錯誤", "請輸入您的名稱");
+      Alert.alert("錯誤", "請輸入您的真實姓名");
       return;
     }
 
@@ -289,18 +289,19 @@ export default function LoginScreen() {
 
           {!isLogin && (
             <View className="gap-2">
-              <Text className="text-sm font-semibold text-foreground">名稱</Text>
+              <Text className="text-sm font-semibold text-foreground">姓名</Text>
               <View className="flex-row items-center border border-border rounded-lg px-4 py-3 bg-background">
                 <MaterialIcons name="person" size={20} color={colors.muted} />
                 <TextInput
                   style={{ flex: 1, marginLeft: 8 }}
-                  placeholder="請輸入您的名稱"
+                  placeholder="請輸入您的真實姓名"
                   placeholderTextColor={colors.muted}
                   value={name}
                   onChangeText={setName}
                   autoCapitalize="words"
                 />
               </View>
+              <Text className="text-xs text-error">※ 請填寫真實姓名，送出後將無法再更改</Text>
             </View>
           )}
 

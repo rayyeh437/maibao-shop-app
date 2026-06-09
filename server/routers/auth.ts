@@ -92,7 +92,9 @@ export const authRouter = router({
       await db.insert(users).values({
         email: input.email,
         name: input.name,
-        nickname: input.name, // 預設暱稱為註冊名稱
+        realName: input.name, // 註冊時填寫的姓名即為真實姓名
+        realNameLocked: 1, // 註冊時即鎖定，無法再更改
+        nickname: input.name, // 預設暱稱為註冊姓名
         passwordHash: hashPassword(input.password),
         loginMethod: "local",
         openId: `local_${Date.now()}_${Math.random()}`,
