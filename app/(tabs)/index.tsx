@@ -119,7 +119,7 @@ export default function HomeScreen() {
       <View className="bg-white px-4 py-3 border-b border-border gap-3">
         <View className="flex-row items-center justify-between">
           <Image
-            source={require("@/assets/images/icon.png")}
+            source={require("@/assets/images/logo-full.png")}
             style={{ width: 110, height: 110 }}
             resizeMode="contain"
           />
