@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert, Image } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -11,7 +11,14 @@ import { useAuthSession } from "@/hooks/use-auth-session";
 export default function LoginScreen() {
   const router = useRouter();
   const colors = useColors();
-  const { saveSession } = useAuthSession();
+  const { saveSession, isAuthenticated, loading: authLoading } = useAuthSession();
+
+  // If already authenticated, redirect to home
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      router.replace("/(tabs)");
+    }
+  }, [authLoading, isAuthenticated, router]);
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");

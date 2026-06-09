@@ -1,5 +1,6 @@
 import * as Linking from "expo-linking";
 import * as ReactNative from "react-native";
+import Constants from "expo-constants";
 
 // Extract scheme from bundle ID (last segment timestamp, prefixed with "manus")
 // e.g., "space.manus.my.app.t20240115103045" -> "manus20240115103045"
@@ -42,6 +43,24 @@ export function getApiBaseUrl(): string {
     const apiHostname = hostname.replace(/^8081-/, "3000-");
     if (apiHostname !== hostname) {
       return `${protocol}//${apiHostname}`;
+    }
+  }
+
+  // On native (Expo Go), derive from the debugger host
+  if (ReactNative.Platform.OS !== "web") {
+    const debuggerHost =
+      Constants.expoConfig?.hostUri ??
+      (Constants as any).manifest?.debuggerHost ??
+      (Constants as any).manifest2?.extra?.expoGo?.debuggerHost;
+    if (debuggerHost) {
+      // If debuggerHost contains a manus.computer domain (tunnel), replace 8081 with 3000
+      if (debuggerHost.includes("manus.computer") || debuggerHost.includes("-")) {
+        const apiHost = debuggerHost.replace(/^8081-/, "3000-").split(":")[0];
+        return `https://${apiHost}`;
+      }
+      // Local network: debuggerHost is like "192.168.x.x:8081", replace port with 3000
+      const host = debuggerHost.split(":")[0];
+      return `http://${host}:3000`;
     }
   }
 
