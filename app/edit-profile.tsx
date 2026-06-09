@@ -85,7 +85,7 @@ export default function EditProfileScreen() {
       if (user) {
         setProfile({
           nickname: user.nickname || user.name || "",
-          realName: user.realName || "",
+          realName: user.realName || user.name || "",
           email: user.email || "",
           mobile: user.mobile || "",
           address: "",
@@ -404,12 +404,12 @@ export default function EditProfileScreen() {
             />
             {realNameLocked ? (
               <Text className="text-xs text-muted">
-                真實姓名已鎖定，無法再次修改
+                真實姓名已鎖定，無法修改
               </Text>
             ) : (
               <View className="gap-1">
                 <Text className="text-xs font-medium" style={{ color: colors.warning }}>
-                  請輸入真實姓名，保存後將無法再次修改
+                  保存後無法修改
                 </Text>
                 <Text className="text-xs text-muted">
                   未填寫真實姓名將無法購買預購商品

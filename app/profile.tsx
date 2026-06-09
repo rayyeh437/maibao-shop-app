@@ -1,4 +1,5 @@
-import { ScrollView, Text, View, TouchableOpacity, ActivityIndicator } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, ActivityIndicator, Alert } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
@@ -95,9 +96,22 @@ export default function ProfileScreen() {
                 <MaterialIcons name="badge" size={24} color={colors.primary} />
                 <Text className="text-sm text-muted">會員編號</Text>
               </View>
-              <Text className="text-base font-semibold text-foreground ml-8">
-                {user.memberCode || `SM${String(user.id).padStart(6, '0')}`}
-              </Text>
+              <View className="flex-row items-center justify-between ml-8">
+                <Text className="text-base font-semibold text-foreground">
+                  {user.memberCode || `SM${String(user.id).padStart(6, '0')}`}
+                </Text>
+                <TouchableOpacity
+                  onPress={async () => {
+                    const code = user.memberCode || `SM${String(user.id).padStart(6, '0')}`;
+                    await Clipboard.setStringAsync(code);
+                    Alert.alert("已複製", `會員編號 ${code} 已複製到剪貼簿`);
+                  }}
+                  className="flex-row items-center gap-1 px-2 py-1 rounded bg-primary/10"
+                >
+                  <MaterialIcons name="content-copy" size={14} color={colors.primary} />
+                  <Text className="text-xs text-primary">複製</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
 
