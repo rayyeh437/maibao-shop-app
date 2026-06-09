@@ -103,8 +103,9 @@ describe("auth.updateProfile", () => {
     const caller = appRouter.createCaller(ctx);
 
     const result = await caller.auth.updateProfile({
-      name: "Updated Name",
-      phone: "0912345678",
+      userId: testUserId,
+      nickname: "Updated Name",
+      mobile: "0912345678",
       address: "123 Main St",
       city: "Taipei",
       district: "Zhongshan",
@@ -124,8 +125,8 @@ describe("auth.updateProfile", () => {
       .limit(1)
       .then((rows) => rows[0]);
 
-    expect(updatedUser?.name).toBe("Updated Name");
-    expect(updatedUser?.phone).toBe("0912345678");
+    expect(updatedUser?.nickname).toBe("Updated Name");
+    expect(updatedUser?.mobile).toBe("0912345678");
     expect(updatedUser?.address).toBe("123 Main St");
     expect(updatedUser?.city).toBe("Taipei");
     expect(updatedUser?.district).toBe("Zhongshan");
@@ -136,15 +137,27 @@ describe("auth.updateProfile", () => {
     const ctx = createAuthContext(testUserId);
     const caller = appRouter.createCaller(ctx);
 
+    // Reset nickname cooldown from previous test
+    const dbPre = await getDb();
+    if (!dbPre) throw new Error("Database not available");
+    await dbPre.update(users).set({ nicknameUpdatedAt: new Date('2020-01-01') }).where(eq(users.id, testUserId));
+
     // First, set some initial values
     await caller.auth.updateProfile({
-      name: "Initial Name",
-      phone: "0911111111",
+      userId: testUserId,
+      nickname: "Initial Name",
+      mobile: "0911111111",
     });
 
-    // Then update only the name
+    // Reset nickname cooldown to allow second update
+    const dbReset = await getDb();
+    if (!dbReset) throw new Error("Database not available");
+    await dbReset.update(users).set({ nicknameUpdatedAt: new Date('2020-01-01') }).where(eq(users.id, testUserId));
+
+    // Then update only the nickname
     const result = await caller.auth.updateProfile({
-      name: "New Name",
+      userId: testUserId,
+      nickname: "New Name",
     });
 
     expect(result).toEqual({ success: true });
@@ -160,7 +173,7 @@ describe("auth.updateProfile", () => {
       .limit(1)
       .then((rows) => rows[0]);
 
-    expect(updatedUser?.name).toBe("New Name");
-    expect(updatedUser?.phone).toBe("0911111111"); // Should remain unchanged
+    expect(updatedUser?.nickname).toBe("New Name");
+    expect(updatedUser?.mobile).toBe("0911111111"); // Should remain unchanged
   });
 });

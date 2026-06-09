@@ -51,6 +51,27 @@ export default function EditProfileScreen() {
   const [mobileError, setMobileError] = useState<string>("");
   const [realNameLocked, setRealNameLocked] = useState(false);
   const [nicknameCooldownDays, setNicknameCooldownDays] = useState(0);
+  
+  // OTP 狀態
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpMessage, setOtpMessage] = useState("");
+  
+  // OTP tRPC mutations
+  const sendOtpMutation = trpc.auth.sendOtp.useMutation();
+  const verifyOtpMutation = trpc.auth.verifyOtp.useMutation();
+
+  // OTP 倒計時
+  useEffect(() => {
+    if (otpCooldown > 0) {
+      const timer = setTimeout(() => setOtpCooldown(otpCooldown - 1), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [otpCooldown]);
 
   useEffect(() => {
     if (!authLoading && user) {
@@ -93,6 +114,10 @@ export default function EditProfileScreen() {
             });
             setRealNameLocked(profileData.realNameLocked === 1);
             setNicknameCooldownDays(profileData.nicknameCooldownDaysLeft || 0);
+            // 如果手機已驗證，設定 OTP 狀態
+            if (profileData.mobileVerified === 1) {
+              setOtpVerified(true);
+            }
           }
         } catch (apiError) {
           console.warn("[EditProfile] Could not fetch profile from API:", apiError);
@@ -123,6 +148,73 @@ export default function EditProfileScreen() {
     setProfile({ ...profile, mobile: text });
     const error = validateMobile(text);
     setMobileError(error);
+  };
+
+  const handleSendOtp = async () => {
+    if (!user?.id || !profile.mobile) return;
+    
+    const mobileValidationError = validateMobile(profile.mobile);
+    if (mobileValidationError) {
+      setMobileError(mobileValidationError);
+      return;
+    }
+
+    try {
+      setOtpSending(true);
+      setOtpMessage("");
+      await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+      
+      const result = await sendOtpMutation.mutateAsync({
+        userId: user.id,
+        mobile: profile.mobile,
+      });
+
+      if (result.success) {
+        setOtpSent(true);
+        setOtpCooldown(60);
+        setOtpMessage(result.message);
+      } else {
+        setOtpMessage(result.message);
+        if (result.cooldownSeconds) {
+          setOtpCooldown(result.cooldownSeconds);
+        }
+      }
+    } catch (error) {
+      console.error("[OTP] Send error:", error);
+      setOtpMessage("發送驗證碼失敗，請稍後再試");
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!user?.id || !profile.mobile || otpCode.length !== 6) return;
+
+    try {
+      setOtpVerifying(true);
+      setOtpMessage("");
+      
+      const result = await verifyOtpMutation.mutateAsync({
+        userId: user.id,
+        mobile: profile.mobile,
+        code: otpCode,
+      });
+
+      if (result.success) {
+        setOtpVerified(true);
+        setOtpMessage(result.message);
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        success("手機號碼驗證成功", 2000);
+      } else {
+        setOtpMessage(result.message);
+        await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      }
+    } catch (error) {
+      console.error("[OTP] Verify error:", error);
+      setOtpMessage("驗證失敗，請稍後再試");
+    } finally {
+      setOtpVerifying(false);
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -349,36 +441,128 @@ export default function EditProfileScreen() {
             <Text className="text-xs text-muted">電子郵件無法修改</Text>
           </View>
 
-          {/* 手機（必填） */}
+          {/* 手機（必填 + OTP 驗證） */}
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-foreground">手機 *</Text>
-            <TextInput
-              value={profile.mobile}
-              onChangeText={handleMobileChange}
-              placeholder="請輸入手機號碼 (09xxxxxxxx)"
-              placeholderTextColor={colors.muted}
-              style={{
-                borderWidth: 1,
-                borderColor: mobileError ? colors.error : colors.border,
-                borderRadius: 8,
-                paddingHorizontal: 16,
-                paddingVertical: 12,
-                color: colors.foreground,
-                fontSize: 16,
-                fontFamily: 'System',
-              }}
-              keyboardType="phone-pad"
-              editable={!saving}
-              selectTextOnFocus
-            />
+            <View className="flex-row items-center gap-2">
+              <Text className="text-sm font-semibold text-foreground">手機 *</Text>
+              {otpVerified && (
+                <View className="flex-row items-center gap-1">
+                  <MaterialIcons name="verified" size={14} color={colors.success} />
+                  <Text className="text-xs font-medium" style={{ color: colors.success }}>已驗證</Text>
+                </View>
+              )}
+            </View>
+            <View className="flex-row gap-2">
+              <TextInput
+                value={profile.mobile}
+                onChangeText={(text) => {
+                  handleMobileChange(text);
+                  // 如果手機號碼變更，重置驗證狀態
+                  if (otpVerified) {
+                    setOtpVerified(false);
+                    setOtpSent(false);
+                    setOtpCode("");
+                    setOtpMessage("");
+                  }
+                }}
+                placeholder="請輸入手機號碼 (09xxxxxxxx)"
+                placeholderTextColor={colors.muted}
+                style={{
+                  flex: 1,
+                  borderWidth: 1,
+                  borderColor: mobileError ? colors.error : otpVerified ? colors.success : colors.border,
+                  borderRadius: 8,
+                  paddingHorizontal: 16,
+                  paddingVertical: 12,
+                  color: colors.foreground,
+                  fontSize: 16,
+                  fontFamily: 'System',
+                  backgroundColor: otpVerified ? '#f0fdf4' : 'transparent',
+                }}
+                keyboardType="phone-pad"
+                editable={!saving && !otpVerified}
+                selectTextOnFocus
+              />
+              {!otpVerified && (
+                <TouchableOpacity
+                  onPress={handleSendOtp}
+                  disabled={otpSending || otpCooldown > 0 || !profile.mobile || !!mobileError}
+                  style={{
+                    backgroundColor: (otpSending || otpCooldown > 0 || !profile.mobile || !!mobileError) ? '#d1d5db' : colors.primary,
+                    borderRadius: 8,
+                    paddingHorizontal: 12,
+                    paddingVertical: 12,
+                    justifyContent: 'center',
+                  }}
+                >
+                  {otpSending ? (
+                    <ActivityIndicator size="small" color="white" />
+                  ) : (
+                    <Text className="text-white text-xs font-semibold">
+                      {otpCooldown > 0 ? `${otpCooldown}s` : otpSent ? "重新發送" : "發送驗證碼"}
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              )}
+            </View>
             {mobileError ? (
               <Text className="text-xs font-medium" style={{ color: colors.error }}>
                 {mobileError}
               </Text>
+            ) : otpMessage ? (
+              <Text className="text-xs font-medium" style={{ color: otpVerified ? colors.success : colors.primary }}>
+                {otpMessage}
+              </Text>
             ) : (
               <Text className="text-xs text-muted">
-                未填寫手機號碼將無法購買預購商品
+                未驗證手機號碼將無法購買預購商品
               </Text>
+            )}
+
+            {/* OTP 輸入欄 */}
+            {otpSent && !otpVerified && (
+              <View className="flex-row gap-2 mt-2">
+                <TextInput
+                  value={otpCode}
+                  onChangeText={setOtpCode}
+                  placeholder="請輸入 6 位驗證碼"
+                  placeholderTextColor={colors.muted}
+                  style={{
+                    flex: 1,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                    borderRadius: 8,
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                    color: colors.foreground,
+                    fontSize: 16,
+                    fontFamily: 'System',
+                    letterSpacing: 4,
+                    textAlign: 'center',
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  returnKeyType="done"
+                  onSubmitEditing={handleVerifyOtp}
+                />
+                <TouchableOpacity
+                  onPress={handleVerifyOtp}
+                  disabled={otpVerifying || otpCode.length !== 6}
+                  style={{
+                    backgroundColor: (otpVerifying || otpCode.length !== 6) ? '#d1d5db' : colors.success,
+                    borderRadius: 8,
+                    paddingHorizontal: 16,
+                    paddingVertical: 12,
+                    justifyContent: 'center',
+                  }}
+                >
+                  {otpVerifying ? (
+                    <ActivityIndicator size="small" color="white" />
+                  ) : (
+                    <Text className="text-white text-xs font-semibold">驗證</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             )}
           </View>
 

@@ -4,6 +4,7 @@ import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import * as crypto from "crypto";
+import { sendOtp, verifyOtp, isOtpVerified } from "../services/otp";
 
 function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
@@ -176,6 +177,7 @@ export const authRouter = router({
         realNameLocked: user.realNameLocked ?? 0,
         email: user.email,
         mobile: user.mobile,
+        mobileVerified: user.mobileVerified ?? 0,
         phone: user.phone,
         address: user.address,
         city: user.city,
@@ -246,7 +248,68 @@ export const authRouter = router({
       return { success: true };
     }),
 
-  /** 檢查用戶是否可以購買預購商品（需要真實姓名和手機） */
+  /** 發送 OTP 驗證碼到手機 */
+  sendOtp: publicProcedure
+    .input(z.object({
+      userId: z.number(),
+      mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效，請輸入 09 開頭的 10 位數字"),
+    }))
+    .mutation(async ({ input }) => {
+      const { userId, mobile } = input;
+      const result = sendOtp(userId, mobile);
+      return result;
+    }),
+
+  /** 驗證 OTP 驗證碼 */
+  verifyOtp: publicProcedure
+    .input(z.object({
+      userId: z.number(),
+      mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效"),
+      code: z.string().length(6, "驗證碼必須為 6 位數字"),
+    }))
+    .mutation(async ({ input }) => {
+      const { userId, mobile, code } = input;
+      const result = verifyOtp(userId, mobile, code);
+
+      // 驗證成功後，將手機號碼儲存到用戶資料
+      if (result.success) {
+        const db = await getDb();
+        if (db) {
+          await db
+            .update(users)
+            .set({ mobile, mobileVerified: 1 })
+            .where(eq(users.id, userId));
+        }
+      }
+
+      return result;
+    }),
+
+  /** 檢查手機號碼是否已驗證 */
+  checkMobileVerified: publicProcedure
+    .input(z.object({ userId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database not available");
+
+      const userList = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, input.userId))
+        .limit(1);
+
+      if (userList.length === 0) {
+        return { verified: false, mobile: null };
+      }
+
+      const user = userList[0];
+      return {
+        verified: user.mobileVerified === 1,
+        mobile: user.mobile,
+      };
+    }),
+
+  /** 檢查用戶是否可以購買預購商品（需要真實姓名和已驗證手機） */
   checkPreorderEligibility: publicProcedure
     .input(z.object({ userId: z.number() }))
     .query(async ({ input }) => {
@@ -269,8 +332,8 @@ export const authRouter = router({
       if (!user.realName) {
         missingFields.push("真實姓名");
       }
-      if (!user.mobile) {
-        missingFields.push("手機號碼");
+      if (!user.mobile || user.mobileVerified !== 1) {
+        missingFields.push("已驗證手機號碼");
       }
 
       return {

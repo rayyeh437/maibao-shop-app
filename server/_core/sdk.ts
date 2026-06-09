@@ -325,6 +325,7 @@ function buildCronUser(userInfo: GetUserInfoWithJwtResponse): AuthenticatedUser 
     realName: null,
     realNameLocked: 0,
     mobile: null,
+    mobileVerified: 0,
     createdAt: now,
     updatedAt: now,
     lastSignedIn: now,

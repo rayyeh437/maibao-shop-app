@@ -41,6 +41,8 @@ export const users = mysqlTable("users", {
   realNameLocked: int("realNameLocked").default(0),
   /** 用戶手機（必填，未填寫無法購買預購商品） */
   mobile: varchar("mobile", { length: 20 }),
+  /** 手機號碼是否已通過 OTP 驗證 */
+  mobileVerified: int("mobileVerified").default(0),
   /** 用戶電話（舊欄位保留相容） */
   phone: varchar("phone", { length: 20 }),
   /** 用戶地址 */

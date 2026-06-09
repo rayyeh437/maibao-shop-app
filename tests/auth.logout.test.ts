@@ -37,6 +37,7 @@ function createAuthContext(): { ctx: TrpcContext; clearedCookies: CookieCall[] }
     realName: null,
     realNameLocked: 0,
     mobile: null,
+    mobileVerified: 0,
     createdAt: new Date(),
     updatedAt: new Date(),
     lastSignedIn: new Date(),

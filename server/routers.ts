@@ -27,60 +27,12 @@ export const appRouter = router({
     }),
     registerLocal: authRouter._def.procedures.registerLocal,
     loginLocal: authRouter._def.procedures.loginLocal,
-    getProfile: publicProcedure
-      .input(z.object({ userId: z.number() }))
-      .query(async ({ input }) => {
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
-
-        const userList = await db
-          .select()
-          .from(users)
-          .where(eq(users.id, input.userId))
-          .limit(1);
-
-        if (userList.length === 0) {
-          throw new Error("User not found");
-        }
-
-        const user = userList[0];
-        return {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          phone: user.phone,
-          address: user.address,
-          city: user.city,
-          district: user.district,
-          zipCode: user.zipCode,
-        };
-      }),
-    updateProfile: protectedProcedure
-      .input(
-        z.object({
-          name: z.string().optional(),
-          phone: z.string().optional(),
-          address: z.string().optional(),
-          city: z.string().optional(),
-          district: z.string().optional(),
-          zipCode: z.string().optional(),
-        })
-      )
-      .mutation(async ({ input, ctx }) => {
-        const db = await getDb();
-        if (!db) throw new Error("Database not available");
-
-        if (!ctx.user) {
-          throw new Error("User not authenticated");
-        }
-
-        await db
-          .update(users)
-          .set(input)
-          .where(eq(users.id, ctx.user.id));
-
-        return { success: true };
-      }),
+    getProfile: authRouter._def.procedures.getProfile,
+    updateProfile: authRouter._def.procedures.updateProfile,
+    checkPreorderEligibility: authRouter._def.procedures.checkPreorderEligibility,
+    sendOtp: authRouter._def.procedures.sendOtp,
+    verifyOtp: authRouter._def.procedures.verifyOtp,
+    checkMobileVerified: authRouter._def.procedures.checkMobileVerified,
   }),
   addresses: addressesRouter,
   orders: ordersRouter,
