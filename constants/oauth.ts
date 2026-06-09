@@ -31,12 +31,7 @@ export const API_BASE_URL = env.apiBaseUrl;
  * URL pattern: https://PORT-sandboxid.region.domain
  */
 export function getApiBaseUrl(): string {
-  // If API_BASE_URL is set, use it
-  if (API_BASE_URL) {
-    return API_BASE_URL.replace(/\/$/, "");
-  }
-
-  // On web, derive from current hostname by replacing port 8081 with 3000
+  // On web, ALWAYS derive from current hostname to avoid stale env vars
   if (ReactNative.Platform.OS === "web" && typeof window !== "undefined" && window.location) {
     const { protocol, hostname } = window.location;
     // Pattern: 8081-sandboxid.region.domain -> 3000-sandboxid.region.domain
@@ -46,7 +41,7 @@ export function getApiBaseUrl(): string {
     }
   }
 
-  // On native (Expo Go), derive from the debugger host
+  // On native (Expo Go), derive from the debugger host first (most reliable)
   if (ReactNative.Platform.OS !== "web") {
     const debuggerHost =
       Constants.expoConfig?.hostUri ??
@@ -64,7 +59,12 @@ export function getApiBaseUrl(): string {
     }
   }
 
-  // Fallback to empty (will use relative URL)
+  // Fallback: use API_BASE_URL env var if set (may be stale in sandbox environments)
+  if (API_BASE_URL) {
+    return API_BASE_URL.replace(/\/$/, "");
+  }
+
+  // Final fallback to empty (will use relative URL)
   return "";
 }
 

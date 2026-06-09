@@ -278,3 +278,13 @@
 - [x] 前端：驗證碼輸入欄位與倒計時重發功能
 - [x] 前端：手機號碼驗證成功後才能保存
 - [x] 已驗證的手機號碼顯示已驗證標記
+
+## 第二十階段：登入按鈕無反應 Bug 修復
+
+- [x] 修復 getApiBaseUrl() 使用過期的 EXPO_PUBLIC_API_BASE_URL 環境變數問題
+  - [x] 調整優先順序：Web 端優先從 window.location.hostname 動態推導 API URL
+  - [x] Native 端優先從 debuggerHost 動態推導 API URL
+  - [x] 將環境變數降為最後備用方案
+- [x] 移除 credentials: "include" 避免跨域 cookie 問題
+- [x] 新增頁面可見的錯誤訊息提示（紅色區塊），取代僅用 Alert 彈窗
+- [x] 登入成功後改用 router.replace() 避免返回鍵回到登入頁

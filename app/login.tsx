@@ -28,15 +28,18 @@ export default function LoginScreen() {
   const [step, setStep] = useState<"auth" | "verify" | "reset">("auth");
   const [verificationCode, setVerificationCode] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   const handleAuth = async () => {
+    setErrorMessage("");
+
     if (!email || !password) {
-      Alert.alert("錯誤", "請填寫所有必填欄位");
+      setErrorMessage("請填寫所有必填欄位");
       return;
     }
 
     if (!isLogin && !name) {
-      Alert.alert("錯誤", "請輸入您的真實姓名");
+      setErrorMessage("請輸入您的真實姓名");
       return;
     }
 
@@ -48,12 +51,14 @@ export default function LoginScreen() {
         : { email, password, name };
 
       const apiUrl = getApiBaseUrl();
+      console.log("[Login] API URL:", apiUrl);
+      console.log("[Login] Endpoint:", endpoint);
+
       const response = await fetch(apiUrl + endpoint, {
         method: "POST",
         headers: { 
           "Content-Type": "application/json",
         },
-        credentials: "include",
         body: JSON.stringify(payload),
       });
 
@@ -71,12 +76,16 @@ export default function LoginScreen() {
         if (data.user && data.sessionToken) {
           await saveSession(data.sessionToken, data.user, rememberMe);
         }
-        Alert.alert("成功", "登入成功");
-        router.push("/(tabs)");
+        router.replace("/(tabs)");
       }
     } catch (error) {
       console.error("Auth error:", error);
-      Alert.alert("錯誤", error instanceof Error ? error.message : "認證失敗");
+      const msg = error instanceof Error ? error.message : "認證失敗";
+      if (msg.includes("Failed to fetch") || msg.includes("Network")) {
+        setErrorMessage("無法連接伺服器，請檢查網路連線後重試");
+      } else {
+        setErrorMessage(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -379,6 +388,12 @@ export default function LoginScreen() {
               </TouchableOpacity>
             </View>
           )}
+
+          {errorMessage ? (
+            <View className="bg-red-50 border border-red-200 rounded-lg px-4 py-3 mt-2">
+              <Text className="text-red-600 text-sm text-center">{errorMessage}</Text>
+            </View>
+          ) : null}
 
           <TouchableOpacity
             onPress={handleAuth}
