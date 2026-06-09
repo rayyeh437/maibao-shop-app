@@ -92,7 +92,7 @@ export default function ProfileScreen() {
             {/* Member Code */}
             <View className="bg-surface rounded-lg p-4 gap-2">
               <View className="flex-row items-center gap-2">
-                <MaterialIcons name="badge" size={20} color={colors.primary} />
+                <MaterialIcons name="badge" size={24} color={colors.primary} />
                 <Text className="text-sm text-muted">會員編號</Text>
               </View>
               <Text className="text-base font-semibold text-foreground ml-8">
@@ -132,7 +132,7 @@ export default function ProfileScreen() {
                   儲存的地址
                 </Text>
               </View>
-              <MaterialIcons name="add-circle-outline" size={20} color={colors.primary} />
+              <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
             </TouchableOpacity>
 
             {/* Saved Payment Methods */}
