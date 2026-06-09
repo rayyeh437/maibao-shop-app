@@ -120,7 +120,7 @@ export default function HomeScreen() {
         <View className="flex-row items-center justify-between">
           <Image
             source={require("@/assets/images/logo-full.png")}
-            style={{ width: 110, height: 110 }}
+            style={{ width: 70, height: 70 }}
             resizeMode="contain"
           />
           {/* Profile Button */}

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert, Image } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
@@ -264,7 +264,11 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1 px-6 py-8 justify-center gap-6">
           <View className="items-center mb-4">
-            <MaterialIcons name="account-circle" size={80} color={colors.primary} />
+            <Image
+              source={require("@/assets/images/logo-full.png")}
+              style={{ width: 100, height: 100 }}
+              resizeMode="contain"
+            />
           </View>
 
           <View className="items-center gap-2 mb-4">
