@@ -8,6 +8,11 @@ export interface AuthUser {
   id: number;
   email: string;
   name: string;
+  memberCode?: string | null;
+  nickname?: string | null;
+  realName?: string | null;
+  realNameLocked?: number;
+  mobile?: string | null;
 }
 
 export interface AuthSession {

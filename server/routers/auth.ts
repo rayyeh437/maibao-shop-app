@@ -46,6 +46,22 @@ async function generateMemberCode(): Promise<string> {
   throw new Error("Failed to generate unique member code after maximum attempts");
 }
 
+/** 檢查暱稱是否在兩週冷卻期內 */
+function isNicknameCooldownActive(nicknameUpdatedAt: Date | null): boolean {
+  if (!nicknameUpdatedAt) return false;
+  const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
+  return Date.now() - nicknameUpdatedAt.getTime() < twoWeeksMs;
+}
+
+/** 計算暱稱冷卻期剩餘天數 */
+function getNicknameCooldownDaysLeft(nicknameUpdatedAt: Date | null): number {
+  if (!nicknameUpdatedAt) return 0;
+  const twoWeeksMs = 14 * 24 * 60 * 60 * 1000;
+  const elapsed = Date.now() - nicknameUpdatedAt.getTime();
+  const remaining = twoWeeksMs - elapsed;
+  return remaining > 0 ? Math.ceil(remaining / (24 * 60 * 60 * 1000)) : 0;
+}
+
 export const authRouter = router({
   registerLocal: publicProcedure
     .input(
@@ -75,6 +91,7 @@ export const authRouter = router({
       await db.insert(users).values({
         email: input.email,
         name: input.name,
+        nickname: input.name, // 預設暱稱為註冊名稱
         passwordHash: hashPassword(input.password),
         loginMethod: "local",
         openId: `local_${Date.now()}_${Math.random()}`,
@@ -122,8 +139,12 @@ export const authRouter = router({
           id: user.id,
           email: user.email,
           name: user.name,
+          nickname: user.nickname,
           openId: user.openId,
           memberCode: user.memberCode,
+          realName: user.realName,
+          realNameLocked: user.realNameLocked,
+          mobile: user.mobile,
         },
       };
     }),
@@ -148,7 +169,13 @@ export const authRouter = router({
       return {
         id: user.id,
         name: user.name,
+        nickname: user.nickname,
+        nicknameUpdatedAt: user.nicknameUpdatedAt,
+        nicknameCooldownDaysLeft: getNicknameCooldownDaysLeft(user.nicknameUpdatedAt),
+        realName: user.realName,
+        realNameLocked: user.realNameLocked ?? 0,
         email: user.email,
+        mobile: user.mobile,
         phone: user.phone,
         address: user.address,
         city: user.city,
@@ -162,7 +189,9 @@ export const authRouter = router({
     .input(
       z.object({
         userId: z.number(),
-        name: z.string().optional(),
+        nickname: z.string().min(1).max(50).optional(),
+        realName: z.string().min(2).max(50).optional(),
+        mobile: z.string().optional(),
         phone: z.string().optional(),
         address: z.string().optional(),
         city: z.string().optional(),
@@ -174,7 +203,40 @@ export const authRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database not available");
 
-      const { userId, ...updateData } = input;
+      const { userId, nickname, realName, ...otherData } = input;
+
+      // 獲取當前用戶資料
+      const userList = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userId))
+        .limit(1);
+
+      if (userList.length === 0) {
+        throw new Error("User not found");
+      }
+
+      const currentUser = userList[0];
+      const updateData: Record<string, any> = { ...otherData };
+
+      // 處理暱稱更新（兩週冷卻期）
+      if (nickname !== undefined && nickname !== currentUser.nickname) {
+        if (isNicknameCooldownActive(currentUser.nicknameUpdatedAt)) {
+          const daysLeft = getNicknameCooldownDaysLeft(currentUser.nicknameUpdatedAt);
+          throw new Error(`暱稱修改冷卻中，還需等待 ${daysLeft} 天才能再次修改`);
+        }
+        updateData.nickname = nickname;
+        updateData.nicknameUpdatedAt = new Date();
+      }
+
+      // 處理真實姓名更新（保存後鎖定）
+      if (realName !== undefined) {
+        if (currentUser.realNameLocked === 1) {
+          throw new Error("真實姓名已鎖定，無法再次修改");
+        }
+        updateData.realName = realName;
+        updateData.realNameLocked = 1; // 保存後立即鎖定
+      }
 
       await db
         .update(users)
@@ -182,5 +244,41 @@ export const authRouter = router({
         .where(eq(users.id, userId));
 
       return { success: true };
+    }),
+
+  /** 檢查用戶是否可以購買預購商品（需要真實姓名和手機） */
+  checkPreorderEligibility: publicProcedure
+    .input(z.object({ userId: z.number() }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new Error("Database not available");
+
+      const userList = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, input.userId))
+        .limit(1);
+
+      if (userList.length === 0) {
+        throw new Error("User not found");
+      }
+
+      const user = userList[0];
+      const missingFields: string[] = [];
+
+      if (!user.realName) {
+        missingFields.push("真實姓名");
+      }
+      if (!user.mobile) {
+        missingFields.push("手機號碼");
+      }
+
+      return {
+        eligible: missingFields.length === 0,
+        missingFields,
+        message: missingFields.length > 0
+          ? `請先填寫${missingFields.join("和")}才能購買預購商品`
+          : "可以購買預購商品",
+      };
     }),
 });

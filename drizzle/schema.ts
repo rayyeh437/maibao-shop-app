@@ -31,7 +31,17 @@ export const users = mysqlTable("users", {
   isVerified: int("isVerified").default(0),
   /** 帳戶是否被禁用 */
   isDisabled: int("isDisabled").default(0),
-  /** 用戶電話 */
+  /** 用戶暱稱（可編輯，每次修改後需等待兩週） */
+  nickname: varchar("nickname", { length: 50 }),
+  /** 暱稱最後修改時間 */
+  nicknameUpdatedAt: timestamp("nicknameUpdatedAt"),
+  /** 真實姓名（保存後鎖定無法再次修改） */
+  realName: varchar("realName", { length: 50 }),
+  /** 真實姓名是否已鎖定 */
+  realNameLocked: int("realNameLocked").default(0),
+  /** 用戶手機（必填，未填寫無法購買預購商品） */
+  mobile: varchar("mobile", { length: 20 }),
+  /** 用戶電話（舊欄位保留相容） */
   phone: varchar("phone", { length: 20 }),
   /** 用戶地址 */
   address: text("address"),

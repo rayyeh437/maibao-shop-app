@@ -148,6 +148,10 @@ async function startServer() {
           name: ctx.user.name,
           openId: ctx.user.openId,
           memberCode: ctx.user.memberCode,
+          nickname: ctx.user.nickname,
+          realName: ctx.user.realName,
+          realNameLocked: ctx.user.realNameLocked,
+          mobile: ctx.user.mobile,
         },
       });
     } catch (error) {

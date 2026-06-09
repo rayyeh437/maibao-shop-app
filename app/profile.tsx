@@ -79,7 +79,7 @@ export default function ProfileScreen() {
             </View>
             <View className="items-center">
               <Text className="text-2xl font-bold text-foreground">
-                {user.name || "使用者"}
+                {user.nickname || user.name || "使用者"}
               </Text>
               <Text className="text-sm text-muted">
                 本地帳戶

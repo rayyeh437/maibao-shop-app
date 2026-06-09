@@ -258,3 +258,13 @@
 - [x] tRPC products.featured 端點正常
 - [x] TypeScript 編譯 0 錯誤
 - [x] Vitest 測試全部通過（18 passed, 1 skipped）
+
+## 第十八階段：會員資料欄位重構
+
+- [x] 新增暱稱欄位（nickname）與暱稱修改時間（nicknameUpdatedAt），每次修改需等待兩週
+- [x] 新增真實姓名欄位（realName），保存後鎖定無法再次修改
+- [x] 電話改為手機（mobile），設為必填
+- [x] 未填真實姓名或手機無法購買預購商品
+- [x] 會員資料頁頭像下方顯示暱稱
+- [x] 「編輯個人資料」頁面標題改為「個人資料」
+- [x] 後端 API 支援暱稱兩週冷卻期與真實姓名鎖定邏輯

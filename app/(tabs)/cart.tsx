@@ -4,6 +4,8 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/hooks/use-auth";
+import { useRouter } from "expo-router";
 
 interface PreorderItem {
   id: string;
@@ -16,6 +18,8 @@ interface PreorderItem {
 
 export default function CartScreen() {
   const colors = useColors();
+  const { user, isAuthenticated } = useAuth();
+  const router = useRouter();
   const [cartItems, setCartItems] = useState<PreorderItem[]>([
     {
       id: "1",
@@ -50,6 +54,32 @@ export default function CartScreen() {
   };
 
   const handleCheckout = () => {
+    // 檢查是否已登入
+    if (!isAuthenticated || !user) {
+      Alert.alert("請先登入", "請先登入帳戶才能購買預購商品", [
+        { text: "取消", style: "cancel" },
+        { text: "前往登入", onPress: () => router.push("/login" as any) },
+      ]);
+      return;
+    }
+
+    // 檢查是否已填寫真實姓名和手機
+    const missingFields: string[] = [];
+    if (!user.realName) missingFields.push("真實姓名");
+    if (!user.mobile) missingFields.push("手機號碼");
+
+    if (missingFields.length > 0) {
+      Alert.alert(
+        "請完善個人資料",
+        `購買預購商品需要填寫${missingFields.join("和")}，請先前往個人資料頁面填寫。`,
+        [
+          { text: "取消", style: "cancel" },
+          { text: "前往填寫", onPress: () => router.push("/edit-profile" as any) },
+        ]
+      );
+      return;
+    }
+
     Alert.alert(
       "預購確認",
       `確認預購 ${cartItems.length} 項商品，總金額 NT$${total.toFixed(0)}？`,

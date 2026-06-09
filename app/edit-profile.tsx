@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
@@ -10,12 +10,15 @@ import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
+import { getApiBaseUrl } from "@/constants/oauth";
+import * as Auth from "@/lib/_core/auth";
 import { Toast } from "@/components/toast";
 
 interface UserProfile {
-  name: string;
+  nickname: string;
+  realName: string;
   email: string;
-  phone: string;
+  mobile: string;
   address: string;
   city: string;
   district: string;
@@ -23,7 +26,6 @@ interface UserProfile {
 }
 
 export default function EditProfileScreen() {
-  // Import React hooks at the top is sufficient
   const router = useRouter();
   const colors = useColors();
   const { user, loading: authLoading } = useAuth();
@@ -34,9 +36,10 @@ export default function EditProfileScreen() {
   const createAddressMutation = trpc.addresses.create.useMutation();
   
   const [profile, setProfile] = useState<UserProfile>({
-    name: user?.name || "",
+    nickname: "",
+    realName: "",
     email: user?.email || "",
-    phone: "",
+    mobile: "",
     address: "",
     city: "",
     district: "",
@@ -45,10 +48,11 @@ export default function EditProfileScreen() {
   
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [phoneError, setPhoneError] = useState<string>("");
+  const [mobileError, setMobileError] = useState<string>("");
+  const [realNameLocked, setRealNameLocked] = useState(false);
+  const [nicknameCooldownDays, setNicknameCooldownDays] = useState(0);
 
   useEffect(() => {
-    // 等待用戶數據加載完成後再加載用戶資料
     if (!authLoading && user) {
       loadUserProfile();
     }
@@ -57,17 +61,42 @@ export default function EditProfileScreen() {
   const loadUserProfile = async () => {
     try {
       setLoading(true);
-      // 使用用戶數據初始化表單
       if (user) {
         setProfile({
-          name: user.name || "",
+          nickname: user.nickname || user.name || "",
+          realName: user.realName || "",
           email: user.email || "",
-          phone: "",
+          mobile: user.mobile || "",
           address: "",
           city: "",
           district: "",
           zipCode: "",
         });
+        setRealNameLocked(user.realNameLocked === 1);
+        // 嘗試從 API 獲取更詳細的資料
+        try {
+          const res = await fetch(`${getApiBaseUrl()}/api/trpc/auth.getProfile?input=${encodeURIComponent(JSON.stringify({ json: { userId: user.id } }))}`, {
+            headers: { Authorization: `Bearer ${await Auth.getSessionToken()}` },
+          });
+          const json = await res.json();
+          const profileData = json?.result?.data?.json;
+          if (profileData) {
+            setProfile({
+              nickname: profileData.nickname || profileData.name || "",
+              realName: profileData.realName || "",
+              email: profileData.email || "",
+              mobile: profileData.mobile || profileData.phone || "",
+              address: profileData.address || "",
+              city: profileData.city || "",
+              district: profileData.district || "",
+              zipCode: profileData.zipCode || "",
+            });
+            setRealNameLocked(profileData.realNameLocked === 1);
+            setNicknameCooldownDays(profileData.nicknameCooldownDaysLeft || 0);
+          }
+        } catch (apiError) {
+          console.warn("[EditProfile] Could not fetch profile from API:", apiError);
+        }
       }
     } catch (error) {
       console.error("[EditProfile] Error loading profile:", error);
@@ -76,96 +105,125 @@ export default function EditProfileScreen() {
     }
   };
 
-  const validatePhone = (phone: string): string => {
-    if (!phone.trim()) {
+  const validateMobile = (mobile: string): string => {
+    if (!mobile.trim()) {
       return "";
     }
-    const digitsOnly = phone.replace(/\D/g, "");
+    const digitsOnly = mobile.replace(/\D/g, "");
     if (digitsOnly.length === 0) {
       return "";
     }
-    if (digitsOnly.length < 10) {
-      return "電話號碼至少需要 10 位數字";
-    }
-    if (digitsOnly.length > 10) {
-      return "電話號碼最多 10 位數字";
-    }
-    if (!/^\d{10}$/.test(digitsOnly)) {
-      return "電話號碼格式無效";
+    if (!/^09\d{8}$/.test(digitsOnly)) {
+      return "手機號碼格式無效，請輸入 09 開頭的 10 位數字";
     }
     return "";
   };
 
-  const handlePhoneChange = (text: string) => {
-    setProfile({ ...profile, phone: text });
-    const error = validatePhone(text);
-    setPhoneError(error);
+  const handleMobileChange = (text: string) => {
+    setProfile({ ...profile, mobile: text });
+    const error = validateMobile(text);
+    setMobileError(error);
   };
 
   const handleSaveProfile = async () => {
-    // 驗證必填字段
-    if (!profile.name.trim()) {
-      Alert.alert("驗證錯誤", "請輸入姓名");
-      return;
+    // 驗證手機號碼格式（如果有填寫）
+    if (profile.mobile) {
+      const mobileValidationError = validateMobile(profile.mobile);
+      if (mobileValidationError) {
+        setMobileError(mobileValidationError);
+        Alert.alert("驗證錯誤", mobileValidationError);
+        return;
+      }
     }
 
-    // 驗證電話號碼
-    const phoneValidationError = validatePhone(profile.phone);
-    if (profile.phone && phoneValidationError) {
-      setPhoneError(phoneValidationError);
-      Alert.alert("驗證錯誤", phoneValidationError);
-      return;
-    }
     try {
       setSaving(true);
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-      // 使用 tRPC 保存個人資料
       if (!user?.id) {
         throw new Error("User ID not found");
       }
 
-      // 詳細記錄要發送的數據
-      const updateData = {
+      const updateData: Record<string, any> = {
         userId: user.id,
-        name: profile.name,
-        phone: profile.phone || undefined,
+        mobile: profile.mobile || undefined,
         address: profile.address || undefined,
         city: profile.city || undefined,
         district: profile.district || undefined,
         zipCode: profile.zipCode || undefined,
       };
-      console.log("[EditProfile] Sending update data:", updateData);
 
-      // 使用 tRPC mutation 更新個人資料
-      const updateResult = await updateProfileMutation.mutateAsync(updateData);
-      console.log("[EditProfile] Update result:", updateResult);
+      // 暱稱：只在有變更時才送出
+      if (profile.nickname && profile.nickname !== (user.nickname || user.name)) {
+        if (nicknameCooldownDays > 0) {
+          Alert.alert("無法修改", `暱稱修改冷卻中，還需等待 ${nicknameCooldownDays} 天才能再次修改`);
+          setSaving(false);
+          return;
+        }
+        updateData.nickname = profile.nickname;
+      }
+
+      // 真實姓名：只在未鎖定且有填寫時才送出
+      if (profile.realName && !realNameLocked) {
+        Alert.alert(
+          "確認真實姓名",
+          `真實姓名一經保存後將無法再次修改，確定要設定為「${profile.realName}」嗎？`,
+          [
+            { text: "取消", style: "cancel", onPress: () => setSaving(false) },
+            {
+              text: "確定",
+              style: "destructive",
+              onPress: async () => {
+                updateData.realName = profile.realName;
+                await doSave(updateData);
+              },
+            },
+          ]
+        );
+        return;
+      }
+
+      await doSave(updateData);
+    } catch (error) {
+      console.error("[EditProfile] Error saving profile:", error);
+      showError(error instanceof Error ? error.message : "保存個人資料時出錯", 2000);
+      setSaving(false);
+    }
+  };
+
+  const doSave = async (updateData: Record<string, any>) => {
+    try {
+      const updateResult = await updateProfileMutation.mutateAsync(updateData as any);
 
       if (!updateResult?.success) {
         throw new Error("Failed to update profile: " + JSON.stringify(updateResult));
       }
 
-      // 如果填寶了地址，將其添加到儲存的地址列表並設管預設
+      // 如果填寫了地址，將其添加到儲存的地址列表
       if (profile.address && profile.city && profile.district) {
         try {
-          // 使用 tRPC 建立地址
           await createAddressMutation.mutateAsync({
             name: "個人資料地址",
-            phone: profile.phone || "",
+            phone: profile.mobile || "",
             address: profile.address,
             city: profile.city,
             district: profile.district,
             zipCode: profile.zipCode || undefined,
           });
         } catch (addressError) {
-          console.warn("[EditProfile] Error saving address to saved-addresses:", addressError);
+          console.warn("[EditProfile] Error saving address:", addressError);
         }
+      }
+
+      // 如果真實姓名被保存，更新鎖定狀態
+      if (updateData.realName) {
+        setRealNameLocked(true);
       }
 
       success("個人資料已保存", 2000);
       setTimeout(() => router.back(), 500);
     } catch (error) {
-      console.error("[EditProfile] Error saving profile:", error);
+      console.error("[EditProfile] Error in doSave:", error);
       showError(error instanceof Error ? error.message : "保存個人資料時出錯", 2000);
     } finally {
       setSaving(false);
@@ -189,19 +247,19 @@ export default function EditProfileScreen() {
           <MaterialIcons name="arrow-back" size={24} color={colors.primary} />
         </TouchableOpacity>
         <Text className="text-lg font-bold text-foreground flex-1 ml-4">
-          編輯個人資料
+          個人資料
         </Text>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
         <View className="flex-1 px-6 py-8 gap-6">
-          {/* 姓名 */}
+          {/* 暱稱 */}
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-foreground">姓名 *</Text>
+            <Text className="text-sm font-semibold text-foreground">暱稱</Text>
             <TextInput
-              value={profile.name}
-              onChangeText={(text) => setProfile({ ...profile, name: text })}
-              placeholder="請輸入姓名"
+              value={profile.nickname}
+              onChangeText={(text) => setProfile({ ...profile, nickname: text })}
+              placeholder="請輸入暱稱"
               placeholderTextColor={colors.muted}
               style={{
                 borderWidth: 1,
@@ -213,8 +271,59 @@ export default function EditProfileScreen() {
                 fontSize: 16,
                 fontFamily: 'System',
               }}
-              editable={!saving}
+              editable={!saving && nicknameCooldownDays === 0}
             />
+            {nicknameCooldownDays > 0 ? (
+              <Text className="text-xs font-medium" style={{ color: colors.warning }}>
+                暱稱修改冷卻中，還需等待 {nicknameCooldownDays} 天才能再次修改
+              </Text>
+            ) : (
+              <Text className="text-xs text-muted">
+                暱稱修改後需等待兩週才能再次修改
+              </Text>
+            )}
+          </View>
+
+          {/* 真實姓名 */}
+          <View className="gap-2">
+            <View className="flex-row items-center gap-1">
+              <Text className="text-sm font-semibold text-foreground">真實姓名</Text>
+              {realNameLocked && (
+                <MaterialIcons name="lock" size={14} color={colors.muted} />
+              )}
+            </View>
+            <TextInput
+              value={profile.realName}
+              onChangeText={(text) => setProfile({ ...profile, realName: text })}
+              placeholder="請輸入真實姓名"
+              placeholderTextColor={colors.muted}
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 8,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                color: realNameLocked ? colors.muted : colors.foreground,
+                fontSize: 16,
+                fontFamily: 'System',
+                backgroundColor: realNameLocked ? '#f5f5f5' : 'transparent',
+              }}
+              editable={!saving && !realNameLocked}
+            />
+            {realNameLocked ? (
+              <Text className="text-xs text-muted">
+                真實姓名已鎖定，無法再次修改
+              </Text>
+            ) : (
+              <View className="gap-1">
+                <Text className="text-xs font-medium" style={{ color: colors.warning }}>
+                  請輸入真實姓名，保存後將無法再次修改
+                </Text>
+                <Text className="text-xs text-muted">
+                  未填寫真實姓名將無法購買預購商品
+                </Text>
+              </View>
+            )}
           </View>
 
           {/* 電子郵件 (唯讀) */}
@@ -230,7 +339,7 @@ export default function EditProfileScreen() {
                 borderRadius: 8,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
-                color: colors.foreground,
+                color: colors.muted,
                 fontSize: 16,
                 fontFamily: 'System',
                 backgroundColor: '#f5f5f5',
@@ -240,17 +349,17 @@ export default function EditProfileScreen() {
             <Text className="text-xs text-muted">電子郵件無法修改</Text>
           </View>
 
-          {/* 電話 */}
+          {/* 手機（必填） */}
           <View className="gap-2">
-            <Text className="text-sm font-semibold text-foreground">電話</Text>
+            <Text className="text-sm font-semibold text-foreground">手機 *</Text>
             <TextInput
-              value={profile.phone}
-              onChangeText={handlePhoneChange}
-              placeholder="請輸入電話號碼 (10位數字)"
+              value={profile.mobile}
+              onChangeText={handleMobileChange}
+              placeholder="請輸入手機號碼 (09xxxxxxxx)"
               placeholderTextColor={colors.muted}
               style={{
                 borderWidth: 1,
-                borderColor: phoneError ? colors.error : colors.border,
+                borderColor: mobileError ? colors.error : colors.border,
                 borderRadius: 8,
                 paddingHorizontal: 16,
                 paddingVertical: 12,
@@ -262,11 +371,15 @@ export default function EditProfileScreen() {
               editable={!saving}
               selectTextOnFocus
             />
-            {phoneError ? (
+            {mobileError ? (
               <Text className="text-xs font-medium" style={{ color: colors.error }}>
-                {phoneError}
+                {mobileError}
               </Text>
-            ) : null}
+            ) : (
+              <Text className="text-xs text-muted">
+                未填寫手機號碼將無法購買預購商品
+              </Text>
+            )}
           </View>
 
           {/* 地址 */}
@@ -317,7 +430,7 @@ export default function EditProfileScreen() {
             {saving ? (
               <ActivityIndicator color="white" />
             ) : (
-              <Text className="text-white font-bold text-lg">保存個人資料</Text>
+              <Text className="text-white font-bold text-lg">保存</Text>
             )}
           </TouchableOpacity>
 
