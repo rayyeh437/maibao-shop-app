@@ -244,8 +244,8 @@ export default function HomeScreen() {
                       <MaterialIcons name="speed" size={24} color="white" />
                     </View>
                     <View className="flex-1">
-                      <Text className="font-semibold text-foreground mb-1">快速出貨</Text>
-                      <Text className="text-sm text-muted">訂單快速處理，最快當日出貨</Text>
+                      <Text className="font-semibold text-foreground mb-1">積極效率</Text>
+                      <Text className="text-sm text-muted">快速出貨、服務周到</Text>
                     </View>
                   </View>
                   <View className="flex-row gap-4 items-start">
