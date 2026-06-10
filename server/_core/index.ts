@@ -262,6 +262,143 @@ async function startServer() {
     }
   });
 
+  // Scheduled notification callback - processes scheduled notifications
+  app.post("/api/scheduled/send-notifications", async (_req: Request, res: Response) => {
+    try {
+      const db = await getDb();
+      if (!db) {
+        return res.status(500).json({ error: "Database not available" });
+      }
+
+      const { notifications: notifTable, pushTokens } = await import("../../drizzle/schema");
+      const { lte, eq: eqOp, and, isNull, or } = await import("drizzle-orm");
+
+      // Find all scheduled notifications that are due and not yet sent
+      const now = new Date();
+      const dueNotifications = await db
+        .select()
+        .from(notifTable)
+        .where(
+          and(
+            eqOp(notifTable.isSent, 0),
+            lte(notifTable.scheduledAt, now)
+          )
+        );
+
+      if (dueNotifications.length === 0) {
+        return res.json({ processed: 0 });
+      }
+
+      // Mark them as sent
+      for (const notif of dueNotifications) {
+        await db
+          .update(notifTable)
+          .set({ isSent: 1 })
+          .where(eqOp(notifTable.id, notif.id));
+      }
+
+      // Try to send push notifications for each
+      const allTokens = await db.select().from(pushTokens);
+      if (allTokens.length > 0) {
+        for (const notif of dueNotifications) {
+          const targetTokens = notif.targetUserId
+            ? allTokens.filter((t: any) => t.userId === notif.targetUserId)
+            : allTokens;
+
+          if (targetTokens.length > 0) {
+            const messages = targetTokens.map((t: any) => ({
+              to: t.token,
+              title: notif.title,
+              body: notif.body,
+              data: notif.data ? JSON.parse(notif.data) : undefined,
+            }));
+
+            // Send via Expo Push API
+            try {
+              await fetch("https://exp.host/--/api/v2/push/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(messages),
+              });
+            } catch (pushErr) {
+              console.error("[Scheduled] Push send error:", pushErr);
+            }
+          }
+        }
+      }
+
+      console.log(`[Scheduled] Processed ${dueNotifications.length} scheduled notifications`);
+      return res.json({ processed: dueNotifications.length });
+    } catch (error) {
+      console.error("[Scheduled] Error processing notifications:", error);
+      return res.status(500).json({ error: "Failed to process scheduled notifications" });
+    }
+  });
+
+  // Start a simple interval to check for scheduled notifications every 60 seconds
+  setInterval(async () => {
+    try {
+      const db = await getDb();
+      if (!db) return;
+
+      const { notifications: notifTable, pushTokens } = await import("../../drizzle/schema");
+      const { lte, eq: eqOp, and } = await import("drizzle-orm");
+
+      const now = new Date();
+      const dueNotifications = await db
+        .select()
+        .from(notifTable)
+        .where(
+          and(
+            eqOp(notifTable.isSent, 0),
+            lte(notifTable.scheduledAt, now)
+          )
+        );
+
+      if (dueNotifications.length === 0) return;
+
+      for (const notif of dueNotifications) {
+        await db
+          .update(notifTable)
+          .set({ isSent: 1 })
+          .where(eqOp(notifTable.id, notif.id));
+      }
+
+      // Send push notifications
+      const allTokens = await db.select().from(pushTokens);
+      if (allTokens.length > 0) {
+        for (const notif of dueNotifications) {
+          const targetTokens = notif.targetUserId
+            ? allTokens.filter((t: any) => t.userId === notif.targetUserId)
+            : allTokens;
+
+          if (targetTokens.length > 0) {
+            const messages = targetTokens.map((t: any) => ({
+              to: t.token,
+              title: notif.title,
+              body: notif.body,
+              data: notif.data ? JSON.parse(notif.data) : undefined,
+            }));
+
+            try {
+              await fetch("https://exp.host/--/api/v2/push/send", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(messages),
+              });
+            } catch (pushErr) {
+              console.error("[Scheduler] Push send error:", pushErr);
+            }
+          }
+        }
+      }
+
+      console.log(`[Scheduler] Auto-processed ${dueNotifications.length} scheduled notifications`);
+    } catch (error) {
+      console.error("[Scheduler] Error:", error);
+    }
+  }, 60_000); // Check every 60 seconds
+
   app.use(
     "/api/trpc",
     createExpressMiddleware({

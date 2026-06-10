@@ -190,6 +190,10 @@ export const notifications = mysqlTable("notifications", {
   data: text("data"),
   /** If null, notification is sent to all users (broadcast) */
   targetUserId: int("targetUserId"),
+  /** Scheduled send time (null = immediate) */
+  scheduledAt: timestamp("scheduledAt"),
+  /** Whether the scheduled notification has been sent */
+  isSent: int("isSent").default(1).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 

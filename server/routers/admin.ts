@@ -7,12 +7,13 @@ import {
   orders,
   carousels,
   announcements,
+  users,
   type InsertCategory,
   type InsertProduct,
   type InsertCarousel,
   type InsertAnnouncement,
 } from "../../drizzle/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, like, or, sql } from "drizzle-orm";
 
 // 驗證用戶是否為管理員
 const adminProcedure = publicProcedure.use(async (opts: any) => {
@@ -322,10 +323,60 @@ const announcementRouter = router({
     }),
 });
 
+// 用戶搜尋（供推播通知選擇指定使用者）
+const usersRouter = router({
+  search: adminProcedure
+    .input(
+      z.object({
+        query: z.string().optional(),
+        limit: z.number().min(1).max(50).default(20),
+      })
+    )
+    .query(async ({ input }: any) => {
+      const db = await getDatabase();
+      const q = input.query?.trim();
+      let results;
+      if (q) {
+        results = await db
+          .select({
+            id: users.id,
+            name: users.name,
+            email: users.email,
+            nickname: users.nickname,
+            memberCode: users.memberCode,
+          })
+          .from(users)
+          .where(
+            or(
+              like(users.name, `%${q}%`),
+              like(users.email, `%${q}%`),
+              like(users.nickname, `%${q}%`),
+              like(users.memberCode, `%${q}%`)
+            )
+          )
+          .limit(input.limit);
+      } else {
+        results = await db
+          .select({
+            id: users.id,
+            name: users.name,
+            email: users.email,
+            nickname: users.nickname,
+            memberCode: users.memberCode,
+          })
+          .from(users)
+          .orderBy(desc(users.id))
+          .limit(input.limit);
+      }
+      return results;
+    }),
+});
+
 export const adminRouter = router({
   categories: categoryRouter,
   products: productRouter,
   orders: orderRouter,
   carousels: carouselRouter,
   announcements: announcementRouter,
+  users: usersRouter,
 });

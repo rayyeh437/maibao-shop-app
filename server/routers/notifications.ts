@@ -27,13 +27,17 @@ export const notificationsRouter = router({
       const userId = ctx.user.id;
 
       // Get notifications that are either broadcast (targetUserId is null) or targeted at this user
+      // Only show notifications that have been sent (isSent = 1)
       let query = db
         .select()
         .from(notifications)
         .where(
-          or(
-            isNull(notifications.targetUserId),
-            eq(notifications.targetUserId, userId)
+          and(
+            eq(notifications.isSent, 1),
+            or(
+              isNull(notifications.targetUserId),
+              eq(notifications.targetUserId, userId)
+            )
           )
         )
         .orderBy(desc(notifications.createdAt))
@@ -117,14 +121,17 @@ export const notificationsRouter = router({
 
     const userId = ctx.user.id;
 
-    // Get all unread notification IDs for this user
+    // Get all unread notification IDs for this user (only sent ones)
     const allNotifs = await db
       .select({ id: notifications.id })
       .from(notifications)
       .where(
-        or(
-          isNull(notifications.targetUserId),
-          eq(notifications.targetUserId, userId)
+        and(
+          eq(notifications.isSent, 1),
+          or(
+            isNull(notifications.targetUserId),
+            eq(notifications.targetUserId, userId)
+          )
         )
       );
 
@@ -171,9 +178,12 @@ export const notificationsRouter = router({
         .select({ id: notifications.id, type: notifications.type })
         .from(notifications)
         .where(
-          or(
-            isNull(notifications.targetUserId),
-            eq(notifications.targetUserId, userId)
+          and(
+            eq(notifications.isSent, 1),
+            or(
+              isNull(notifications.targetUserId),
+              eq(notifications.targetUserId, userId)
+            )
           )
         );
 
@@ -212,6 +222,7 @@ export const notificationsRouter = router({
         body: z.string().min(1).max(2000),
         data: z.record(z.string(), z.string()).optional(),
         targetUserId: z.number().optional(), // null = broadcast to all
+        scheduledAt: z.number().optional(), // timestamp for scheduled sending
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -223,15 +234,51 @@ export const notificationsRouter = router({
         throw new Error("Only admin can send notifications");
       }
 
+      const isScheduled = input.scheduledAt && input.scheduledAt > Date.now();
+
       const result = await db.insert(notifications).values({
         type: input.type,
         title: input.title,
         body: input.body,
         data: input.data ? JSON.stringify(input.data) : null,
         targetUserId: input.targetUserId ?? null,
+        scheduledAt: isScheduled ? new Date(input.scheduledAt!) : null,
+        isSent: isScheduled ? 0 : 1,
       });
 
-      return { success: true, id: Number(result[0].insertId) };
+      // For immediate sends, also push via Expo Push API
+      if (!isScheduled) {
+        try {
+          const allTokens = await db.select().from(pushTokens);
+          const targetTokens = input.targetUserId
+            ? allTokens.filter((t) => t.userId === input.targetUserId)
+            : allTokens;
+
+          if (targetTokens.length > 0) {
+            const messages = targetTokens.map((t) => ({
+              to: t.token,
+              title: input.title,
+              body: input.body,
+              data: input.data ?? { type: input.type },
+              sound: "default",
+            }));
+
+            await fetch("https://exp.host/--/api/v2/push/send", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+              },
+              body: JSON.stringify(messages),
+            });
+          }
+        } catch (pushErr) {
+          console.error("[Notifications] Push send error:", pushErr);
+          // Don't fail the mutation if push fails - notification is still in DB
+        }
+      }
+
+      return { success: true, id: Number(result[0].insertId), scheduled: !!isScheduled };
     }),
 
   /**
