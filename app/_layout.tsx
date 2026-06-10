@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import "react-native-reanimated";
 import { Platform } from "react-native";
+import * as SplashScreen from "expo-splash-screen";
 import "@/lib/_core/nativewind-pressable";
 import { ThemeProvider } from "@/lib/theme-provider";
 import {
@@ -31,6 +32,15 @@ function PushNotificationRegistrar() {
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 55, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
 
+// Prevent splash screen from auto-hiding before app is ready
+SplashScreen.preventAutoHideAsync();
+
+// Configure splash screen fade-out animation
+SplashScreen.setOptions({
+  duration: 800,
+  fade: true,
+});
+
 export const unstable_settings = {
   anchor: "(tabs)",
 };
@@ -42,10 +52,33 @@ export default function RootLayout() {
   const [insets, setInsets] = useState<EdgeInsets>(initialInsets);
   const [frame, setFrame] = useState<Rect>(initialFrame);
 
+  const [appIsReady, setAppIsReady] = useState(false);
+
   // Initialize Manus runtime for cookie injection from parent container
   useEffect(() => {
     initManusRuntime();
   }, []);
+
+  // Prepare app resources and hide splash screen with fade animation
+  useEffect(() => {
+    async function prepare() {
+      try {
+        // Allow a brief moment for initial render to settle
+        await new Promise(resolve => setTimeout(resolve, 300));
+      } catch (e) {
+        console.warn("[SplashScreen] Error during preparation:", e);
+      } finally {
+        setAppIsReady(true);
+      }
+    }
+    prepare();
+  }, []);
+
+  useEffect(() => {
+    if (appIsReady) {
+      SplashScreen.hideAsync();
+    }
+  }, [appIsReady]);
 
 
 
