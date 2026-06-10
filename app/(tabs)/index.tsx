@@ -262,8 +262,8 @@ export default function HomeScreen() {
                       <MaterialIcons name="payment" size={24} color="white" />
                     </View>
                     <View className="flex-1">
-                      <Text className="font-semibold text-foreground mb-1">貨到付款</Text>
-                      <Text className="text-sm text-muted">收到商品後再付款，安心又放心</Text>
+                      <Text className="font-semibold text-foreground mb-1">預購保障</Text>
+                      <Text className="text-sm text-muted">優惠價格、保證發貨</Text>
                     </View>
                   </View>
                 </View>
