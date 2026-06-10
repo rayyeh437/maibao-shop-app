@@ -337,3 +337,5 @@
 - [x] 關閉 newArchEnabled（避免與某些套件不相容導致 iOS 當機）
 - [x] Push notification 註冊加入 try-catch 防止當機
 - [x] 加入 expo-notifications plugin 到 app.config.ts
+- [x] 加入全域 Error Boundary 組件，捕獲未預期錯誤顯示友善提示畫面
+- [x] 錯誤畫面提供「重新載入」按鈕和錯誤詳情展開
