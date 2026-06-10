@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { FlatList, Text, View, TouchableOpacity, RefreshControl } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useFocusEffect } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
@@ -14,6 +14,8 @@ interface NotificationItem {
   body: string;
   timestamp: number;
   read: boolean;
+  /** Optional data for navigation (e.g., orderId, productId) */
+  data?: Record<string, string>;
 }
 
 const NOTIFICATION_TYPE_INFO: Record<string, { icon: string; label: string; color: string }> = {
@@ -23,8 +25,28 @@ const NOTIFICATION_TYPE_INFO: Record<string, { icon: string; label: string; colo
   reminders: { icon: "notifications-active", label: "提醒通知", color: "#8B5CF6" },
 };
 
-const STORAGE_KEY_NOTIFICATIONS = "@simeng_notifications";
-const STORAGE_KEY_PREFERENCES = "@simeng_notification_preferences";
+export const STORAGE_KEY_NOTIFICATIONS = "@simeng_notifications";
+export const STORAGE_KEY_PREFERENCES = "@simeng_notification_preferences";
+
+/** Helper to get unread count - used by tab layout for badge */
+export async function getUnreadNotificationCount(): Promise<number> {
+  try {
+    const prefsJson = await AsyncStorage.getItem(STORAGE_KEY_PREFERENCES);
+    let enabledIds: string[] = ["orders", "promotions", "messages", "reminders"];
+    if (prefsJson) {
+      const prefs = JSON.parse(prefsJson);
+      enabledIds = prefs.filter((p: any) => p.enabled).map((p: any) => p.id);
+    }
+
+    const notifsJson = await AsyncStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
+    if (!notifsJson) return 0;
+
+    const all: NotificationItem[] = JSON.parse(notifsJson);
+    return all.filter((n) => enabledIds.includes(n.type) && !n.read).length;
+  } catch {
+    return 0;
+  }
+}
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -66,15 +88,43 @@ export default function NotificationsScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
+  // Reload data when screen is focused (e.g., coming back from settings)
+  useFocusEffect(
+    useCallback(() => {
+      loadData();
+    }, [loadData])
+  );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     await loadData();
     setRefreshing(false);
   }, [loadData]);
+
+  const handleNotificationPress = async (item: NotificationItem) => {
+    // Mark as read
+    await handleMarkAsRead(item.id);
+
+    // Navigate based on notification type
+    switch (item.type) {
+      case "orders":
+        // Navigate to orders tab
+        router.push("/(tabs)/orders");
+        break;
+      case "promotions":
+        // Navigate to product search (promotions/deals)
+        router.push("/product-search");
+        break;
+      case "messages":
+        // Navigate to LINE customer service or profile
+        router.push("/profile");
+        break;
+      case "reminders":
+        // Navigate to wishlist
+        router.push("/(tabs)/wishlist");
+        break;
+    }
+  };
 
   const handleMarkAsRead = async (id: string) => {
     const updated = notifications.map((n) =>
@@ -117,13 +167,23 @@ export default function NotificationsScreen() {
     return new Date(timestamp).toLocaleDateString("zh-TW");
   };
 
+  const getNavigationHint = (type: string) => {
+    switch (type) {
+      case "orders": return "查看訂單 ›";
+      case "promotions": return "前往商城 ›";
+      case "messages": return "查看詳情 ›";
+      case "reminders": return "查看願望清單 ›";
+      default: return "";
+    }
+  };
+
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const renderNotificationItem = ({ item }: { item: NotificationItem }) => {
     const typeInfo = NOTIFICATION_TYPE_INFO[item.type];
     return (
       <TouchableOpacity
-        onPress={() => handleMarkAsRead(item.id)}
+        onPress={() => handleNotificationPress(item)}
         style={{ opacity: item.read ? 0.7 : 1 }}
         className={`mx-4 mb-3 bg-surface rounded-lg p-4 border ${
           item.read ? "border-border" : "border-primary"
@@ -145,6 +205,9 @@ export default function NotificationsScreen() {
               {item.title}
             </Text>
             <Text className="text-sm text-muted mt-1">{item.body}</Text>
+            <Text className="text-xs text-primary mt-2 font-medium">
+              {getNavigationHint(item.type)}
+            </Text>
           </View>
           {!item.read && (
             <View className="w-2.5 h-2.5 bg-primary rounded-full mt-1" />
@@ -216,15 +279,16 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "orders",
       title: "您的訂單已出貨",
       body: "訂單 #20250610001 已由賣家出貨，預計 2-3 天內送達。",
-      timestamp: now - 1800000, // 30 min ago
+      timestamp: now - 1800000,
       read: false,
+      data: { orderId: "20250610001" },
     },
     {
       id: "2",
       type: "promotions",
       title: "限時優惠！全館 85 折",
       body: "即日起至 6/15，全館商品享 85 折優惠，滿 $1000 再折 $100！",
-      timestamp: now - 7200000, // 2 hours ago
+      timestamp: now - 7200000,
       read: false,
     },
     {
@@ -232,7 +296,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "messages",
       title: "賣家已回覆您的訊息",
       body: "關於您詢問的寶可夢卡牌商品，賣家已回覆，請查看。",
-      timestamp: now - 14400000, // 4 hours ago
+      timestamp: now - 14400000,
       read: false,
     },
     {
@@ -240,15 +304,16 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "orders",
       title: "訂單已送達",
       body: "訂單 #20250608003 已送達，請確認收貨。如有問題請聯繫客服。",
-      timestamp: now - 86400000, // 1 day ago
+      timestamp: now - 86400000,
       read: true,
+      data: { orderId: "20250608003" },
     },
     {
       id: "5",
       type: "reminders",
       title: "願望清單商品降價通知",
       body: "您關注的「寶可夢 30 週年紀念卡組」已降價 20%！",
-      timestamp: now - 172800000, // 2 days ago
+      timestamp: now - 172800000,
       read: false,
     },
     {
@@ -256,7 +321,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "promotions",
       title: "新品上架通知",
       body: "本週新上架 15 件商品，快來看看有沒有您喜歡的！",
-      timestamp: now - 259200000, // 3 days ago
+      timestamp: now - 259200000,
       read: true,
     },
     {
@@ -264,8 +329,9 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "orders",
       title: "訂單確認",
       body: "訂單 #20250605002 已確認，賣家正在準備出貨。",
-      timestamp: now - 432000000, // 5 days ago
+      timestamp: now - 432000000,
       read: true,
+      data: { orderId: "20250605002" },
     },
   ];
 }
