@@ -254,7 +254,7 @@ export default function HomeScreen() {
                     </View>
                     <View className="flex-1">
                       <Text className="font-semibold text-foreground mb-1">安心購物</Text>
-                      <Text className="text-sm text-muted">安全的支付方式，保護您的隱私</Text>
+                      <Text className="text-sm text-muted">貨源保證、安全交易</Text>
                     </View>
                   </View>
                   <View className="flex-row gap-4 items-start">
