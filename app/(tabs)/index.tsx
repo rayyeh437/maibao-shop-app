@@ -237,7 +237,11 @@ export default function HomeScreen() {
 
             <View className="bg-gray-50 px-6 py-8 mt-8 gap-8">
               <View>
-                <Text className="text-2xl font-bold text-foreground mb-6">為什麼選擇 SIMENG？</Text>
+                <Image
+                  source={require("@/assets/images/simeng-text.png")}
+                  style={{ width: 200, height: 50, marginBottom: 16 }}
+                  resizeMode="contain"
+                />
                 <View className="gap-4">
                   <View className="flex-row gap-4 items-start">
                     <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
