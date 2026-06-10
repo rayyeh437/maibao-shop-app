@@ -166,6 +166,13 @@ export default function AdminDashboard() {
       onPress: () => router.push("/admin/announcements"),
       color: "#10B981",
     },
+    {
+      icon: "send",
+      title: "推播通知",
+      description: "發送推播通知給使用者",
+      onPress: () => router.push("/admin/send-notification" as any),
+      color: "#EF4444",
+    },
   ];
 
   return (
