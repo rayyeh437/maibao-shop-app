@@ -8,6 +8,7 @@ import { emailRouter } from "./routers/email";
 import { addressesRouter } from "./routers/addresses";
 import { ordersRouter } from "./routers/orders";
 import { productsRouter } from "./routers/products";
+import { notificationsRouter } from "./routers/notifications";
 import { z } from "zod";
 import { getDb } from "./db";
 import { users } from "../drizzle/schema";
@@ -37,6 +38,7 @@ export const appRouter = router({
   addresses: addressesRouter,
   orders: ordersRouter,
   products: productsRouter,
+  notifications: notificationsRouter,
   email: emailRouter,
   admin: adminRouter,
 });

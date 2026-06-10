@@ -1,21 +1,27 @@
-import React, { useState, useEffect, useCallback } from "react";
-import { FlatList, Text, View, TouchableOpacity, RefreshControl } from "react-native";
+import React, { useState, useCallback } from "react";
+import { FlatList, Text, View, TouchableOpacity, RefreshControl, SectionList } from "react-native";
 import { useRouter, useFocusEffect } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/hooks/use-auth";
+import { trpc } from "@/lib/trpc";
 
 interface NotificationItem {
-  id: string;
+  id: string | number;
   type: "orders" | "promotions" | "messages" | "reminders";
   title: string;
   body: string;
   timestamp: number;
   read: boolean;
-  /** Optional data for navigation (e.g., orderId, productId) */
-  data?: Record<string, string>;
+  data?: Record<string, string> | null;
+}
+
+interface NotificationSection {
+  title: string;
+  data: NotificationItem[];
 }
 
 const NOTIFICATION_TYPE_INFO: Record<string, { icon: string; label: string; color: string }> = {
@@ -48,13 +54,50 @@ export async function getUnreadNotificationCount(): Promise<number> {
   }
 }
 
+/** Group notifications by time: today, yesterday, earlier */
+function groupByTime(items: NotificationItem[]): NotificationSection[] {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const yesterdayStart = todayStart - 86400000;
+
+  const today: NotificationItem[] = [];
+  const yesterday: NotificationItem[] = [];
+  const earlier: NotificationItem[] = [];
+
+  for (const item of items) {
+    if (item.timestamp >= todayStart) {
+      today.push(item);
+    } else if (item.timestamp >= yesterdayStart) {
+      yesterday.push(item);
+    } else {
+      earlier.push(item);
+    }
+  }
+
+  const sections: NotificationSection[] = [];
+  if (today.length > 0) sections.push({ title: "今天", data: today });
+  if (yesterday.length > 0) sections.push({ title: "昨天", data: yesterday });
+  if (earlier.length > 0) sections.push({ title: "更早", data: earlier });
+
+  return sections;
+}
+
 export default function NotificationsScreen() {
   const router = useRouter();
   const colors = useColors();
+  const { isAuthenticated } = useAuth();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [enabledTypes, setEnabledTypes] = useState<string[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  // tRPC queries for server notifications (only when authenticated)
+  const serverNotifs = trpc.notifications.list.useQuery(
+    { limit: 100, offset: 0 },
+    { enabled: isAuthenticated }
+  );
+  const markReadMutation = trpc.notifications.markAsRead.useMutation();
+  const markAllReadMutation = trpc.notifications.markAllAsRead.useMutation();
 
   const loadData = useCallback(async () => {
     try {
@@ -67,39 +110,61 @@ export default function NotificationsScreen() {
       }
       setEnabledTypes(enabledIds);
 
-      // Load notifications
-      const notifsJson = await AsyncStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
-      let allNotifications: NotificationItem[] = [];
-      if (notifsJson) {
-        allNotifications = JSON.parse(notifsJson);
-      } else {
-        // Generate sample notifications for first time
-        allNotifications = generateSampleNotifications();
-        await AsyncStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(allNotifications));
-      }
+      // If authenticated, use server notifications
+      if (isAuthenticated && serverNotifs.data) {
+        const serverItems: NotificationItem[] = serverNotifs.data.notifications.map((n) => ({
+          id: n.id,
+          type: n.type as NotificationItem["type"],
+          title: n.title,
+          body: n.body,
+          timestamp: n.timestamp,
+          read: n.read,
+          data: n.data,
+        }));
 
-      // Filter by enabled types
-      const filtered = allNotifications.filter((n) => enabledIds.includes(n.type));
-      setNotifications(filtered);
+        // Filter by enabled types
+        const filtered = serverItems.filter((n) => enabledIds.includes(n.type));
+        setNotifications(filtered);
+
+        // Also save to local storage for badge count
+        await AsyncStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(serverItems));
+      } else {
+        // Fallback to local notifications
+        const notifsJson = await AsyncStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
+        let allNotifications: NotificationItem[] = [];
+        if (notifsJson) {
+          allNotifications = JSON.parse(notifsJson);
+        } else {
+          allNotifications = generateSampleNotifications();
+          await AsyncStorage.setItem(STORAGE_KEY_NOTIFICATIONS, JSON.stringify(allNotifications));
+        }
+        const filtered = allNotifications.filter((n) => enabledIds.includes(n.type));
+        setNotifications(filtered);
+      }
     } catch (error) {
       console.error("Failed to load notifications:", error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isAuthenticated, serverNotifs.data]);
 
-  // Reload data when screen is focused (e.g., coming back from settings)
   useFocusEffect(
     useCallback(() => {
+      if (isAuthenticated) {
+        serverNotifs.refetch();
+      }
       loadData();
-    }, [loadData])
+    }, [loadData, isAuthenticated])
   );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    if (isAuthenticated) {
+      await serverNotifs.refetch();
+    }
     await loadData();
     setRefreshing(false);
-  }, [loadData]);
+  }, [loadData, isAuthenticated, serverNotifs]);
 
   const handleNotificationPress = async (item: NotificationItem) => {
     // Mark as read
@@ -108,31 +173,32 @@ export default function NotificationsScreen() {
     // Navigate based on notification type
     switch (item.type) {
       case "orders":
-        // Navigate to orders tab
         router.push("/(tabs)/orders");
         break;
       case "promotions":
-        // Navigate to product search (promotions/deals)
         router.push("/product-search");
         break;
       case "messages":
-        // Navigate to LINE customer service or profile
         router.push("/profile");
         break;
       case "reminders":
-        // Navigate to wishlist
         router.push("/(tabs)/wishlist");
         break;
     }
   };
 
-  const handleMarkAsRead = async (id: string) => {
+  const handleMarkAsRead = async (id: string | number) => {
     const updated = notifications.map((n) =>
       n.id === id ? { ...n, read: true } : n
     );
     setNotifications(updated);
 
-    // Also update storage
+    // Server-side mark as read
+    if (isAuthenticated && typeof id === "number") {
+      markReadMutation.mutate({ notificationId: id });
+    }
+
+    // Also update local storage
     const notifsJson = await AsyncStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
     if (notifsJson) {
       const all = JSON.parse(notifsJson).map((n: NotificationItem) =>
@@ -146,6 +212,11 @@ export default function NotificationsScreen() {
     const updated = notifications.map((n) => ({ ...n, read: true }));
     setNotifications(updated);
 
+    // Server-side mark all as read
+    if (isAuthenticated) {
+      markAllReadMutation.mutate();
+    }
+
     const notifsJson = await AsyncStorage.getItem(STORAGE_KEY_NOTIFICATIONS);
     if (notifsJson) {
       const all = JSON.parse(notifsJson).map((n: NotificationItem) => ({ ...n, read: true }));
@@ -158,13 +229,13 @@ export default function NotificationsScreen() {
     const diff = now - timestamp;
     const minutes = Math.floor(diff / 60000);
     const hours = Math.floor(diff / 3600000);
-    const days = Math.floor(diff / 86400000);
 
     if (minutes < 1) return "剛剛";
     if (minutes < 60) return `${minutes} 分鐘前`;
     if (hours < 24) return `${hours} 小時前`;
-    if (days < 7) return `${days} 天前`;
-    return new Date(timestamp).toLocaleDateString("zh-TW");
+    // For older ones, show date
+    const date = new Date(timestamp);
+    return `${date.getMonth() + 1}/${date.getDate()} ${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
   };
 
   const getNavigationHint = (type: string) => {
@@ -178,6 +249,7 @@ export default function NotificationsScreen() {
   };
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+  const sections = groupByTime(notifications);
 
   const renderNotificationItem = ({ item }: { item: NotificationItem }) => {
     const typeInfo = NOTIFICATION_TYPE_INFO[item.type];
@@ -216,6 +288,12 @@ export default function NotificationsScreen() {
       </TouchableOpacity>
     );
   };
+
+  const renderSectionHeader = ({ section }: { section: NotificationSection }) => (
+    <View className="px-4 py-2 mt-2">
+      <Text className="text-sm font-semibold text-muted">{section.title}</Text>
+    </View>
+  );
 
   const renderEmptyState = () => (
     <View className="flex-1 items-center justify-center py-20">
@@ -257,16 +335,21 @@ export default function NotificationsScreen() {
         </View>
       </View>
 
-      <FlatList
-        data={notifications}
-        renderItem={renderNotificationItem}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingTop: 12, paddingBottom: 24, flexGrow: 1 }}
-        ListEmptyComponent={renderEmptyState}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-        }
-      />
+      {sections.length === 0 ? (
+        renderEmptyState()
+      ) : (
+        <SectionList
+          sections={sections}
+          renderItem={renderNotificationItem}
+          renderSectionHeader={renderSectionHeader}
+          keyExtractor={(item) => String(item.id)}
+          contentContainerStyle={{ paddingTop: 4, paddingBottom: 24, flexGrow: 1 }}
+          stickySectionHeadersEnabled={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
+          }
+        />
+      )}
     </ScreenContainer>
   );
 }
@@ -279,7 +362,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "orders",
       title: "您的訂單已出貨",
       body: "訂單 #20250610001 已由賣家出貨，預計 2-3 天內送達。",
-      timestamp: now - 1800000,
+      timestamp: now - 1800000, // 30 min ago (today)
       read: false,
       data: { orderId: "20250610001" },
     },
@@ -288,7 +371,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "promotions",
       title: "限時優惠！全館 85 折",
       body: "即日起至 6/15，全館商品享 85 折優惠，滿 $1000 再折 $100！",
-      timestamp: now - 7200000,
+      timestamp: now - 7200000, // 2 hours ago (today)
       read: false,
     },
     {
@@ -296,7 +379,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "messages",
       title: "賣家已回覆您的訊息",
       body: "關於您詢問的寶可夢卡牌商品，賣家已回覆，請查看。",
-      timestamp: now - 14400000,
+      timestamp: now - 14400000, // 4 hours ago (today)
       read: false,
     },
     {
@@ -304,7 +387,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "orders",
       title: "訂單已送達",
       body: "訂單 #20250608003 已送達，請確認收貨。如有問題請聯繫客服。",
-      timestamp: now - 86400000,
+      timestamp: now - 86400000, // 1 day ago (yesterday)
       read: true,
       data: { orderId: "20250608003" },
     },
@@ -313,7 +396,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "reminders",
       title: "願望清單商品降價通知",
       body: "您關注的「寶可夢 30 週年紀念卡組」已降價 20%！",
-      timestamp: now - 172800000,
+      timestamp: now - 100000000, // ~1.2 days ago (yesterday)
       read: false,
     },
     {
@@ -321,7 +404,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "promotions",
       title: "新品上架通知",
       body: "本週新上架 15 件商品，快來看看有沒有您喜歡的！",
-      timestamp: now - 259200000,
+      timestamp: now - 259200000, // 3 days ago (earlier)
       read: true,
     },
     {
@@ -329,7 +412,7 @@ function generateSampleNotifications(): NotificationItem[] {
       type: "orders",
       title: "訂單確認",
       body: "訂單 #20250605002 已確認，賣家正在準備出貨。",
-      timestamp: now - 432000000,
+      timestamp: now - 432000000, // 5 days ago (earlier)
       read: true,
       data: { orderId: "20250605002" },
     },

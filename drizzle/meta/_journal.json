@@ -43,6 +43,13 @@
       "when": 1780942555747,
       "tag": "0005_public_morg",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "5",
+      "when": 1781071288365,
+      "tag": "0006_military_lethal_legion",
+      "breakpoints": true
     }
   ]
 }
