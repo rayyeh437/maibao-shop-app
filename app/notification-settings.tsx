@@ -4,9 +4,12 @@ import { useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Notifications from "expo-notifications";
 import * as Haptics from "expo-haptics";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+
+const STORAGE_KEY_PREFERENCES = "@simeng_notification_preferences";
 
 interface NotificationPreference {
   id: string;
@@ -83,14 +86,25 @@ export default function NotificationSettingsScreen() {
     }
   };
 
-  const handleTogglePreference = (id: string) => {
-    setPreferences(
-      preferences.map((pref) =>
-        pref.id === id ? { ...pref, enabled: !pref.enabled } : pref
-      )
+  const handleTogglePreference = async (id: string) => {
+    const updated = preferences.map((pref) =>
+      pref.id === id ? { ...pref, enabled: !pref.enabled } : pref
     );
+    setPreferences(updated);
+    await AsyncStorage.setItem(STORAGE_KEY_PREFERENCES, JSON.stringify(updated));
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
+
+  // Load saved preferences on mount
+  useEffect(() => {
+    const loadPrefs = async () => {
+      const saved = await AsyncStorage.getItem(STORAGE_KEY_PREFERENCES);
+      if (saved) {
+        setPreferences(JSON.parse(saved));
+      }
+    };
+    loadPrefs();
+  }, []);
 
   return (
     <ScreenContainer className="p-0">
