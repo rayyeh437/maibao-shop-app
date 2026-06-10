@@ -326,3 +326,14 @@
 - [x] 伺服器端每 60 秒自動檢查排程通知並發送
 - [x] 管理後台支援搜尋並選擇指定使用者
 - [x] 管理後台支援設定排程日期和時間
+
+## TestFlight 當機修復
+
+- [x] Firebase 初始化改為非致命錯誤（不再 throw error 導致 App 當機）
+- [x] Firebase 未配置時跳過初始化，App 正常運行
+- [x] firebase-callback 頁面處理 auth 為 null 的情況
+- [x] getApiBaseUrl() 加入生產環境 fallback URL
+- [x] 移除 ThemeProvider 中的 debug console.log（效能問題）
+- [x] 關閉 newArchEnabled（避免與某些套件不相容導致 iOS 當機）
+- [x] Push notification 註冊加入 try-catch 防止當機
+- [x] 加入 expo-notifications plugin 到 app.config.ts

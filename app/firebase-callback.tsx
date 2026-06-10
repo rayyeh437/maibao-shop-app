@@ -16,6 +16,12 @@ export default function FirebaseCallback() {
       try {
         console.log("🔵 Firebase OAuth 回調處理開始...");
         
+        // Check if Firebase auth is available
+        if (!auth) {
+          console.warn("Firebase auth not initialized, redirecting to login");
+          router.replace("/login");
+          return;
+        }
         // 獲取 Firebase 重定向結果
         const result = await getRedirectResult(auth);
         

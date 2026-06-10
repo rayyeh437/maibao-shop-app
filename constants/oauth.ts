@@ -64,8 +64,9 @@ export function getApiBaseUrl(): string {
     return API_BASE_URL.replace(/\/$/, "");
   }
 
-  // Final fallback to empty (will use relative URL)
-  return "";
+  // Production fallback: use the deployed API URL
+  // This is used in standalone builds (TestFlight/App Store) where there's no debuggerHost
+  return "https://maibaoshop-hqnzqh8u.manus.space";
 }
 
 export const SESSION_TOKEN_KEY = "app_session_token";

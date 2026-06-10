@@ -31,12 +31,18 @@ export function usePushNotifications() {
     registerForPushNotificationsAsync().then((token) => {
       if (token) {
         setExpoPushToken(token);
-        // Upload token to server
-        registerTokenMutation.mutate({
-          token,
-          platform: Platform.OS as "ios" | "android",
-        });
+        // Upload token to server - wrapped in try-catch to prevent crash
+        try {
+          registerTokenMutation.mutate({
+            token,
+            platform: Platform.OS as "ios" | "android",
+          });
+        } catch (e) {
+          console.warn("[Push] Failed to register token with server:", e);
+        }
       }
+    }).catch((e) => {
+      console.warn("[Push] Registration failed:", e);
     });
 
     // Set up Android notification channel

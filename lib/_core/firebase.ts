@@ -7,9 +7,9 @@ import {
   signInWithRedirect,
   getRedirectResult,
   signInWithCredential,
+  // @ts-ignore - getReactNativePersistence is available via react-native condition in package.json
+  getReactNativePersistence,
 } from "firebase/auth";
-// @ts-ignore - getReactNativePersistence may not be in type definitions
-import { getReactNativePersistence } from "firebase/auth";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 
@@ -23,40 +23,44 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID,
 };
 
-// 驗證 Firebase 配置
-if (!firebaseConfig.apiKey || !firebaseConfig.authDomain || !firebaseConfig.projectId) {
-  console.error("❌ Firebase 配置不完整:", {
+// 驗證 Firebase 配置 - only warn, don't block app startup
+const isFirebaseConfigured = !!(firebaseConfig.apiKey && firebaseConfig.authDomain && firebaseConfig.projectId);
+if (!isFirebaseConfigured) {
+  console.warn("⚠️ Firebase 配置不完整 - Firebase 功能將無法使用:", {
     apiKey: !!firebaseConfig.apiKey,
     authDomain: !!firebaseConfig.authDomain,
     projectId: !!firebaseConfig.projectId,
   });
 }
 
-// 初始化 Firebase
-let app: any;
-try {
-  app = initializeApp(firebaseConfig);
-  console.log("✅ Firebase 初始化成功");
-} catch (error) {
-  console.error("❌ Firebase 初始化失敗:", error);
-  throw error;
-}
+// 初始化 Firebase - only if configured
+let app: any = null;
+let auth: any = null;
 
-// 初始化 Auth
-let auth: any;
-try {
-  if (Platform.OS === "web") {
-    auth = getAuth(app);
-    console.log("✅ Firebase Auth (Web) 初始化成功");
-  } else {
-    auth = initializeAuth(app, {
-      persistence: getReactNativePersistence(AsyncStorage),
-    });
-    console.log("✅ Firebase Auth (Native) 初始化成功");
+if (isFirebaseConfigured) {
+  try {
+    app = initializeApp(firebaseConfig);
+    console.log("✅ Firebase 初始化成功");
+  } catch (error) {
+    console.warn("❌ Firebase 初始化失敗:", error);
   }
-} catch (error) {
-  console.error("❌ Firebase Auth 初始化失敗:", error);
-  throw error;
+
+  // 初始化 Auth
+  if (app) {
+    try {
+      if (Platform.OS === "web") {
+        auth = getAuth(app);
+        console.log("✅ Firebase Auth (Web) 初始化成功");
+      } else {
+        auth = initializeAuth(app, {
+          persistence: getReactNativePersistence(AsyncStorage),
+        });
+        console.log("✅ Firebase Auth (Native) 初始化成功");
+      }
+    } catch (error) {
+      console.warn("❌ Firebase Auth 初始化失敗:", error);
+    }
+  }
 }
 
 // 初始化 OAuth Providers
