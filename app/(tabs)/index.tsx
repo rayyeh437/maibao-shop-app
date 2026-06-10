@@ -258,7 +258,7 @@ export default function HomeScreen() {
                   </View>
                   <View className="flex-row gap-4 items-start">
                     <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                      <MaterialIcons name="security" size={24} color="white" />
+                      <MaterialIcons name="payment" size={24} color="white" />
                     </View>
                     <View className="flex-1">
                       <Text className="font-semibold text-foreground mb-1">安心購物</Text>
@@ -267,7 +267,7 @@ export default function HomeScreen() {
                   </View>
                   <View className="flex-row gap-4 items-start">
                     <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                      <MaterialIcons name="payment" size={24} color="white" />
+                      <MaterialIcons name="security" size={24} color="white" />
                     </View>
                     <View className="flex-1">
                       <Text className="font-semibold text-foreground mb-1">預購保障</Text>
