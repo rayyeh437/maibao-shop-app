@@ -20,6 +20,12 @@ import { trpc, createTRPCClient } from "@/lib/trpc";
 import { initManusRuntime, subscribeSafeAreaInsets } from "@/lib/_core/manus-runtime";
 import { usePushNotifications } from "@/hooks/use-push-notifications";
 
+// Inner component that uses tRPC hooks (must be inside tRPC Provider)
+function PushNotificationRegistrar() {
+  usePushNotifications();
+  return null;
+}
+
 // Use realistic initial insets to prevent layout shift when safe-area is received from parent
 const DEFAULT_WEB_INSETS: EdgeInsets = { top: 55, right: 0, bottom: 0, left: 0 };
 const DEFAULT_WEB_FRAME: Rect = { x: 0, y: 0, width: 0, height: 0 };
@@ -40,8 +46,7 @@ export default function RootLayout() {
     initManusRuntime();
   }, []);
 
-  // Register for push notifications on native devices
-  usePushNotifications();
+
 
   const handleSafeAreaUpdate = useCallback((metrics: Metrics) => {
     setInsets(metrics.insets);
@@ -86,6 +91,7 @@ export default function RootLayout() {
           {/* Default to hiding native headers so raw route segments don't appear (e.g. "(tabs)", "products/[id]"). */}
           {/* If a screen needs the native header, explicitly enable it and set a human title via Stack.Screen options. */}
           {/* in order for ios apps tab switching to work properly, use presentation: "fullScreenModal" for login page, whenever you decide to use presentation: "modal*/}
+          <PushNotificationRegistrar />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="login" />
