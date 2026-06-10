@@ -118,12 +118,24 @@ export default function HomeScreen() {
     <ScreenContainer className="p-0">
       {/* Header with Logo */}
       <View className="bg-white px-4 py-3 border-b border-border gap-3">
-        <View className="flex-row items-center justify-between">
+        {/* Logo centered */}
+        <View className="items-center">
           <Image
             source={require("@/assets/images/logo-full.png")}
             style={{ width: 70, height: 70 }}
             resizeMode="contain"
           />
+        </View>
+        {/* Search Bar + Profile Icon in same row */}
+        <View className="flex-row items-center gap-3">
+          <TouchableOpacity
+            onPress={() => router.push("/product-search")}
+            className="flex-1 flex-row items-center bg-surface border border-border rounded-lg px-3 py-2"
+          >
+            <MaterialIcons name="search" size={20} color={colors.muted} />
+            <Text className="flex-1 text-muted ml-2">搜尋商品...</Text>
+            <MaterialIcons name="tune" size={20} color={colors.muted} />
+          </TouchableOpacity>
           {/* Profile Button */}
           <TouchableOpacity
             onPress={handleProfilePress}
@@ -133,15 +145,6 @@ export default function HomeScreen() {
             <MaterialIcons name="account-circle" size={32} color={colors.primary} />
           </TouchableOpacity>
         </View>
-        {/* Search Bar */}
-        <TouchableOpacity
-          onPress={() => router.push("/product-search")}
-          className="flex-row items-center bg-surface border border-border rounded-lg px-3 py-2"
-        >
-          <MaterialIcons name="search" size={20} color={colors.muted} />
-          <Text className="flex-1 text-muted ml-2">搜尋商品...</Text>
-          <MaterialIcons name="tune" size={20} color={colors.muted} />
-        </TouchableOpacity>
       </View>
 
       <ScrollView contentContainerStyle={{ flexGrow: 1 }}>
