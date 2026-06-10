@@ -283,13 +283,13 @@ export default function HomeScreen() {
                       <Text className="text-sm text-primary">點擊加入好友諮詢</Text>
                     </View>
                   </TouchableOpacity>
-                  <TouchableOpacity className="flex-row gap-4 items-center">
+                  <TouchableOpacity className="flex-row gap-4 items-center" onPress={() => WebBrowser.openBrowserAsync("mailto:simengco@gmail.com")}>
                     <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
                       <MaterialIcons name="email" size={24} color="white" />
                     </View>
                     <View className="flex-1">
                       <Text className="font-semibold text-foreground">電子郵件</Text>
-                      <Text className="text-sm text-primary">請寄信洽詢</Text>
+                      <Text className="text-sm text-primary">simengco@gmail.com</Text>
                     </View>
                   </TouchableOpacity>
                   <TouchableOpacity className="flex-row gap-4 items-center">
