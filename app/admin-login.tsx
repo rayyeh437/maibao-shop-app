@@ -1,40 +1,76 @@
 import { View, Text, TextInput, TouchableOpacity, Alert, KeyboardAvoidingView, Platform } from "react-native";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { useAuth } from "@/hooks/use-auth";
+import { getApiBaseUrl } from "@/constants/oauth";
 
 export default function AdminLogin() {
   const colors = useColors();
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const { user, isAuthenticated } = useAuth();
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  // If user is already logged in and is admin, go directly to admin panel
+  useEffect(() => {
+    if (isAuthenticated && user?.role === "admin") {
+      AsyncStorage.setItem("adminToken", "authenticated");
+      AsyncStorage.setItem("adminUsername", user.email);
+      router.replace("/admin");
+    }
+  }, [isAuthenticated, user]);
 
   const handleLogin = async () => {
-    if (!username || !password) {
-      Alert.alert("錯誤", "請輸入用戶名和密碼");
+    if (!email || !password) {
+      setErrorMessage("請輸入電子郵件和密碼");
       return;
     }
 
+    setErrorMessage("");
     setLoading(true);
     try {
-      // 簡化的認證邏輯 - 實際應用應該調用後端 API
-      // 預設管理員帳號：admin / admin123
-      if (username === "admin" && password === "admin123") {
-        // 保存認證令牌到本地存儲
-        await AsyncStorage.setItem("adminToken", "authenticated");
-        await AsyncStorage.setItem("adminUsername", username);
-        
-        Alert.alert("成功", "登入成功");
-        router.replace("/admin");
-      } else {
-        Alert.alert("錯誤", "用戶名或密碼不正確");
+      const apiUrl = getApiBaseUrl();
+      const response = await fetch(apiUrl + "/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || data.error) {
+        throw new Error(data.error || "登入失敗");
       }
+
+      // Check if user has admin role
+      if (data.user?.role !== "admin") {
+        setErrorMessage("此帳號沒有管理員權限，無法進入後台");
+        return;
+      }
+
+      // Save admin authentication
+      await AsyncStorage.setItem("adminToken", "authenticated");
+      await AsyncStorage.setItem("adminUsername", data.user.email);
+
+      router.replace("/admin");
     } catch (error) {
-      Alert.alert("錯誤", "登入失敗，請重試");
+      const msg = error instanceof Error ? error.message : "登入失敗";
+      if (msg.includes("Failed to fetch") || msg.includes("Network")) {
+        setErrorMessage("無法連接伺服器，請檢查網路連線後重試");
+      } else if (msg.includes("Invalid email or password")) {
+        setErrorMessage("電子郵件或密碼不正確");
+      } else {
+        setErrorMessage(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -47,31 +83,78 @@ export default function AdminLogin() {
     >
       <ScreenContainer className="p-6">
         <View style={{ flex: 1, justifyContent: "center" }}>
+          {/* Header with back button */}
+          <TouchableOpacity
+            onPress={() => router.back()}
+            style={{
+              position: "absolute",
+              top: 0,
+              left: 0,
+              padding: 8,
+            }}
+          >
+            <MaterialIcons name="arrow-back" size={24} color={colors.foreground} />
+          </TouchableOpacity>
+
           {/* Logo 和標題 */}
           <View style={{ alignItems: "center", marginBottom: 40 }}>
+            <View
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 16,
+                backgroundColor: colors.primary + "15",
+                alignItems: "center",
+                justifyContent: "center",
+                marginBottom: 16,
+              }}
+            >
+              <MaterialIcons name="admin-panel-settings" size={36} color={colors.primary} />
+            </View>
             <Text
               style={{
-                fontSize: 28,
+                fontSize: 24,
                 fontWeight: "bold",
-                color: colors.primary,
+                color: colors.foreground,
                 marginBottom: 8,
               }}
             >
-              SIMENG
+              商家後台登入
             </Text>
             <Text
               style={{
-                fontSize: 16,
+                fontSize: 14,
                 color: colors.muted,
+                textAlign: "center",
               }}
             >
-              後台管理系統
+              請使用管理員帳號登入
             </Text>
           </View>
 
+          {/* Error Message */}
+          {errorMessage ? (
+            <View
+              style={{
+                backgroundColor: colors.error + "15",
+                borderRadius: 8,
+                padding: 12,
+                marginBottom: 16,
+                flexDirection: "row",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <MaterialIcons name="error-outline" size={20} color={colors.error} />
+              <Text style={{ color: colors.error, fontSize: 14, flex: 1 }}>
+                {errorMessage}
+              </Text>
+            </View>
+          ) : null}
+
           {/* 登入表單 */}
           <View style={{ gap: 16 }}>
-            {/* 用戶名輸入框 */}
+            {/* 電子郵件輸入框 */}
             <View>
               <Text
                 style={{
@@ -81,7 +164,7 @@ export default function AdminLogin() {
                   marginBottom: 8,
                 }}
               >
-                用戶名
+                電子郵件
               </Text>
               <TextInput
                 style={{
@@ -94,10 +177,16 @@ export default function AdminLogin() {
                   borderWidth: 1,
                   borderColor: colors.border,
                 }}
-                placeholder="輸入用戶名"
+                placeholder="輸入管理員電子郵件"
                 placeholderTextColor={colors.muted}
-                value={username}
-                onChangeText={setUsername}
+                value={email}
+                onChangeText={(text) => {
+                  setEmail(text);
+                  setErrorMessage("");
+                }}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
                 editable={!loading}
               />
             </View>
@@ -128,9 +217,14 @@ export default function AdminLogin() {
                 placeholder="輸入密碼"
                 placeholderTextColor={colors.muted}
                 value={password}
-                onChangeText={setPassword}
+                onChangeText={(text) => {
+                  setPassword(text);
+                  setErrorMessage("");
+                }}
                 secureTextEntry
                 editable={!loading}
+                returnKeyType="done"
+                onSubmitEditing={handleLogin}
               />
             </View>
 
@@ -139,7 +233,7 @@ export default function AdminLogin() {
               style={{
                 backgroundColor: colors.primary,
                 borderRadius: 8,
-                paddingVertical: 12,
+                paddingVertical: 14,
                 alignItems: "center",
                 marginTop: 8,
                 opacity: loading ? 0.6 : 1,
@@ -149,36 +243,38 @@ export default function AdminLogin() {
             >
               <Text
                 style={{
-                  color: colors.background,
+                  color: "#ffffff",
                   fontSize: 16,
                   fontWeight: "600",
                 }}
               >
-                {loading ? "登入中..." : "登入"}
+                {loading ? "驗證中..." : "登入後台"}
               </Text>
             </TouchableOpacity>
           </View>
 
-          {/* 提示信息 */}
+          {/* 安全提示 */}
           <View
             style={{
               marginTop: 32,
               backgroundColor: colors.surface,
               borderRadius: 8,
               padding: 12,
-              borderLeftWidth: 4,
-              borderLeftColor: colors.warning,
+              flexDirection: "row",
+              alignItems: "flex-start",
+              gap: 8,
             }}
           >
+            <MaterialIcons name="security" size={18} color={colors.muted} style={{ marginTop: 2 }} />
             <Text
               style={{
                 fontSize: 12,
                 color: colors.muted,
                 lineHeight: 18,
+                flex: 1,
               }}
             >
-              <Text style={{ fontWeight: "600" }}>演示帳號：</Text>
-              {"\n"}用戶名: admin{"\n"}密碼: admin123
+              僅限具有管理員權限的帳號可登入後台。如需開通管理員權限，請聯繫系統管理員。
             </Text>
           </View>
         </View>
