@@ -148,6 +148,7 @@ export const authRouter = router({
           realName: user.realName,
           realNameLocked: user.realNameLocked,
           mobile: user.mobile,
+          role: user.role,
         },
       };
     }),
@@ -186,6 +187,7 @@ export const authRouter = router({
         district: user.district,
         zipCode: user.zipCode,
         memberCode: user.memberCode,
+        role: user.role,
       };
     }),
 

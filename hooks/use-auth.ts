@@ -14,6 +14,7 @@ export interface User {
   realName?: string | null;
   realNameLocked?: number;
   mobile?: string | null;
+  role?: string;
 }
 
 type UseAuthOptions = {

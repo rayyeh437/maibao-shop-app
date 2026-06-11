@@ -13,6 +13,7 @@ export interface AuthUser {
   realName?: string | null;
   realNameLocked?: number;
   mobile?: string | null;
+  role?: string;
 }
 
 export interface AuthSession {
