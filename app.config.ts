@@ -124,12 +124,18 @@ const config: ExpoConfig = {
     [
       "expo-build-properties",
       {
+        ios: {
+          deploymentTarget: "16.0",
+          newArchEnabled: false,
+        },
         android: {
           buildArchs: ["armeabi-v7a", "arm64-v8a"],
           minSdkVersion: 24,
+          newArchEnabled: false,
         },
       },
     ],
+    "expo-asset",
   ],
   extra: {
     eas: {
@@ -138,7 +144,6 @@ const config: ExpoConfig = {
   },
   experiments: {
     typedRoutes: true,
-    reactCompiler: true,
   },
 };
 
