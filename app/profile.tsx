@@ -173,6 +173,25 @@ export default function ProfileScreen() {
               </View>
               <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
             </TouchableOpacity>
+
+            {/* Admin Panel */}
+            <TouchableOpacity 
+              onPress={() => router.push("/admin-login")}
+              className="flex-row items-center justify-between bg-surface rounded-lg p-4 border border-primary/20"
+            >
+              <View className="flex-row items-center gap-3">
+                <MaterialIcons name="admin-panel-settings" size={20} color={colors.primary} />
+                <View>
+                  <Text className="font-semibold text-foreground">
+                    商家後台
+                  </Text>
+                  <Text className="text-xs text-muted">
+                    管理商品、訂單與設定
+                  </Text>
+                </View>
+              </View>
+              <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+            </TouchableOpacity>
           </View>
 
           {/* Logout Button */}

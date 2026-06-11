@@ -339,3 +339,7 @@
 - [x] 加入 expo-notifications plugin 到 app.config.ts
 - [x] 加入全域 Error Boundary 組件，捕獲未預期錯誤顯示友善提示畫面
 - [x] 錯誤畫面提供「重新載入」按鈕和錯誤詳情展開
+
+## 商家後台入口
+
+- [x] 在個人設定頁面增加「商家後台」入口按鈕
