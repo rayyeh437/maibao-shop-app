@@ -106,8 +106,14 @@ export const orders = mysqlTable("orders", {
   userId: int("userId").notNull(),
   orderNumber: varchar("orderNumber", { length: 50 }).notNull().unique(),
   totalAmount: int("totalAmount").notNull(),
+  transferAmount: int("transferAmount"), // 需匯款金額（總金額 - 100）
   status: mysqlEnum("status", ["pending", "confirmed", "shipped", "delivered", "cancelled"]).default("pending"),
+  paymentStatus: mysqlEnum("paymentStatus", ["awaiting_payment", "payment_submitted", "payment_verified", "payment_rejected"]).default("awaiting_payment"),
   paymentMethod: varchar("paymentMethod", { length: 50 }),
+  bankLastFiveDigits: varchar("bankLastFiveDigits", { length: 5 }), // 匯款帳號末五碼
+  paymentTime: varchar("paymentTime", { length: 100 }), // 無卡存款時間點
+  paymentSubmittedAt: timestamp("paymentSubmittedAt"), // 買家回傳匯款資訊的時間
+  paymentVerifiedAt: timestamp("paymentVerifiedAt"), // 管理員核准的時間
   shippingAddress: text("shippingAddress"),
   notes: text("notes"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

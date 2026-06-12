@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { trpc } from "@/lib/trpc";
 
 type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered" | "cancelled";
+type PaymentStatus = "awaiting_payment" | "payment_submitted" | "payment_verified" | "payment_rejected";
 
 interface OrderItem {
   id: number;
@@ -25,8 +26,12 @@ interface Order {
   userId: number;
   orderNumber: string;
   totalAmount: number;
+  transferAmount: number | null;
   status: OrderStatus;
+  paymentStatus: PaymentStatus | null;
   paymentMethod: string | null;
+  bankLastFiveDigits: string | null;
+  paymentTime: string | null;
   shippingAddress: string | null;
   notes: string | null;
   createdAt: Date;
@@ -43,6 +48,28 @@ const getStatusLabel = (status: OrderStatus): string => {
     cancelled: "已取消",
   };
   return labels[status];
+};
+
+const getPaymentStatusLabel = (status: PaymentStatus | null): string => {
+  if (!status) return "未知";
+  const labels: Record<PaymentStatus, string> = {
+    awaiting_payment: "待匯款",
+    payment_submitted: "已回傳匯款資訊",
+    payment_verified: "訂單已正式成立",
+    payment_rejected: "匯款未通過",
+  };
+  return labels[status];
+};
+
+const getPaymentStatusColor = (status: PaymentStatus | null, colors: any): string => {
+  if (!status) return colors.muted;
+  const colorMap: Record<PaymentStatus, string> = {
+    awaiting_payment: colors.warning,
+    payment_submitted: colors.primary,
+    payment_verified: colors.success,
+    payment_rejected: colors.error,
+  };
+  return colorMap[status];
 };
 
 const getStatusColor = (status: OrderStatus, colors: any): string => {
@@ -79,9 +106,26 @@ function LoginPromptComponent() {
 }
 
 function OrderCard({ order, colors }: { order: Order; colors: any }) {
-  const statusColor = getStatusColor(order.status, colors);
-  const statusLabel = getStatusLabel(order.status);
-  const totalPrice = order.totalAmount / 100; // 轉換為元
+  const router = useRouter();
+  const paymentStatusColor = getPaymentStatusColor(order.paymentStatus, colors);
+  const paymentStatusLabel = getPaymentStatusLabel(order.paymentStatus);
+  const totalPrice = order.totalAmount / 100;
+  const transferPrice = order.transferAmount ? order.transferAmount / 100 : totalPrice - 100;
+
+  const isPreorder = order.paymentMethod === "bank_transfer";
+  const canSubmitPayment = isPreorder && order.paymentStatus === "awaiting_payment";
+  const isOrderConfirmed = order.paymentStatus === "payment_verified";
+
+  const handleGoToPayment = () => {
+    router.push({
+      pathname: "/preorder-payment" as any,
+      params: {
+        orderId: order.id.toString(),
+        transferAmount: transferPrice.toString(),
+        orderNumber: order.orderNumber,
+      },
+    });
+  };
 
   return (
     <View className="mx-4 mb-3 bg-surface rounded-lg p-4 border border-border">
@@ -90,14 +134,25 @@ function OrderCard({ order, colors }: { order: Order; colors: any }) {
         <Text className="text-sm font-semibold text-muted">
           {order.orderNumber}
         </Text>
-        <View
-          style={{ backgroundColor: statusColor }}
-          className="px-2 py-1 rounded"
-        >
-          <Text className="text-xs font-bold text-white">
-            {statusLabel}
-          </Text>
-        </View>
+        {isPreorder ? (
+          <View
+            style={{ backgroundColor: paymentStatusColor }}
+            className="px-2 py-1 rounded"
+          >
+            <Text className="text-xs font-bold text-white">
+              {paymentStatusLabel}
+            </Text>
+          </View>
+        ) : (
+          <View
+            style={{ backgroundColor: getStatusColor(order.status, colors) }}
+            className="px-2 py-1 rounded"
+          >
+            <Text className="text-xs font-bold text-white">
+              {getStatusLabel(order.status)}
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* Order Items */}
@@ -111,23 +166,84 @@ function OrderCard({ order, colors }: { order: Order; colors: any }) {
               x{item.quantity}
             </Text>
             <Text className="text-sm font-semibold text-foreground ml-2">
-              ${(item.price / 100).toFixed(2)}
+              ${(item.price / 100).toFixed(0)}
             </Text>
           </View>
         ))}
       </View>
 
-      {/* Order Footer */}
-      <View className="pt-3 border-t border-border flex-row items-center justify-between">
-        <View>
-          <Text className="text-xs text-muted">
-            訂單日期：{new Date(order.createdAt).toLocaleDateString("zh-TW")}
-          </Text>
-          <Text className="text-sm font-bold text-foreground mt-1">
-            總金額：${totalPrice.toFixed(2)}
-          </Text>
+      {/* Payment Status Info for Preorders */}
+      {isPreorder && (
+        <View className="mb-3 bg-background rounded-lg p-3 gap-2">
+          {isOrderConfirmed ? (
+            <View className="flex-row items-center gap-2">
+              <MaterialIcons name="check-circle" size={16} color={colors.success} />
+              <Text className="text-sm text-success font-semibold">
+                訂單已正式成立
+              </Text>
+            </View>
+          ) : order.paymentStatus === "payment_submitted" ? (
+            <View className="flex-row items-center gap-2">
+              <MaterialIcons name="hourglass-top" size={16} color={colors.primary} />
+              <Text className="text-sm text-primary font-semibold">
+                匯款資訊已提交，等待管理員核對
+              </Text>
+            </View>
+          ) : order.paymentStatus === "payment_rejected" ? (
+            <View className="flex-row items-center gap-2">
+              <MaterialIcons name="error-outline" size={16} color={colors.error} />
+              <Text className="text-sm text-error font-semibold">
+                匯款未通過，請重新匯款
+              </Text>
+            </View>
+          ) : (
+            <View className="flex-row items-center gap-2">
+              <MaterialIcons name="access-time" size={16} color={colors.warning} />
+              <Text className="text-sm text-warning font-semibold">
+                訂單尚未正式成立，請於 24 小時內完成匯款
+              </Text>
+            </View>
+          )}
         </View>
-        <MaterialIcons name="chevron-right" size={24} color={colors.muted} />
+      )}
+
+      {/* Order Footer */}
+      <View className="pt-3 border-t border-border">
+        <View className="flex-row items-center justify-between">
+          <View>
+            <Text className="text-xs text-muted">
+              訂單日期：{new Date(order.createdAt).toLocaleDateString("zh-TW")}
+            </Text>
+            {isPreorder && (
+              <Text className="text-sm font-bold text-primary mt-1">
+                需匯款金額：NT${transferPrice.toLocaleString()}
+              </Text>
+            )}
+            {!isPreorder && (
+              <Text className="text-sm font-bold text-foreground mt-1">
+                總金額：NT${totalPrice.toLocaleString()}
+              </Text>
+            )}
+          </View>
+          {canSubmitPayment && (
+            <TouchableOpacity
+              onPress={handleGoToPayment}
+              style={{ backgroundColor: colors.primary }}
+              className="px-3 py-2 rounded-lg"
+            >
+              <Text className="text-xs text-white font-bold">前往匯款</Text>
+            </TouchableOpacity>
+          )}
+          {order.paymentStatus === "payment_rejected" && (
+            <TouchableOpacity
+              onPress={handleGoToPayment}
+              style={{ backgroundColor: colors.error }}
+              className="px-3 py-2 rounded-lg"
+            >
+              <Text className="text-xs text-white font-bold">重新匯款</Text>
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
     </View>
   );

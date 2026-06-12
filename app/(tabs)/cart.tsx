@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, TextInput, Alert } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, Alert } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "expo-router";
+import { getApiBaseUrl } from "@/constants/oauth";
 
 interface PreorderItem {
   id: string;
@@ -36,9 +37,12 @@ export default function CartScreen() {
       expectedDate: "2026-08-20",
     },
   ]);
+  const [submitting, setSubmitting] = useState(false);
 
   const isEmpty = cartItems.length === 0;
   const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discount = 100;
+  const transferAmount = Math.max(total - discount, 0);
 
   const handleQuantityChange = (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -81,19 +85,60 @@ export default function CartScreen() {
     }
 
     Alert.alert(
-      "預購確認",
-      `確認預購 ${cartItems.length} 項商品，總金額 NT$${total.toFixed(0)}？`,
+      "確認預購",
+      `確認預購 ${cartItems.length} 項商品？\n\n商品總金額：NT$${total.toLocaleString()}\n賣貨便折扣：-NT$${discount}\n需匯款總金額：NT$${transferAmount.toLocaleString()}`,
       [
         { text: "取消", onPress: () => {} },
         {
-          text: "確認",
-          onPress: () => {
-            Alert.alert("預購成功", "您的預購單已提交，我們將在商品到貨時通知您");
-            setCartItems([]);
-          },
+          text: "確認預購",
+          onPress: () => handleCreateOrder(),
         },
       ]
     );
+  };
+
+  const handleCreateOrder = async () => {
+    setSubmitting(true);
+    try {
+      const apiUrl = getApiBaseUrl();
+      const response = await fetch(apiUrl + "/api/orders/create-preorder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user!.id,
+          items: cartItems.map((item) => ({
+            productId: parseInt(item.id),
+            name: item.name,
+            price: item.price * 100, // 轉換為分
+            quantity: item.quantity,
+          })),
+          totalAmount: total * 100,
+          transferAmount: transferAmount * 100,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "建立訂單失敗");
+      }
+
+      setCartItems([]);
+
+      // Navigate to payment confirmation page
+      router.push({
+        pathname: "/preorder-payment" as any,
+        params: {
+          orderId: data.orderId?.toString() || "",
+          transferAmount: transferAmount.toString(),
+          orderNumber: data.orderNumber || "",
+        },
+      });
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : "建立訂單失敗";
+      Alert.alert("錯誤", msg);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -143,7 +188,7 @@ export default function CartScreen() {
                           {item.name}
                         </Text>
                         <Text className="text-sm text-primary font-bold mt-1">
-                          NT${item.price}
+                          NT${item.price.toLocaleString()}
                         </Text>
                       </View>
 
@@ -184,7 +229,7 @@ export default function CartScreen() {
                       <Text className="text-sm font-bold">+</Text>
                     </TouchableOpacity>
                     <Text className="text-sm text-muted ml-auto">
-                      小計：NT${(item.price * item.quantity).toFixed(0)}
+                      小計：NT${(item.price * item.quantity).toLocaleString()}
                     </Text>
                   </View>
                 </View>
@@ -201,25 +246,44 @@ export default function CartScreen() {
                 </Text>
               </View>
               <View className="flex-row justify-between items-center">
-                <Text className="text-sm text-muted">預購總金額</Text>
-                <Text className="text-lg font-bold text-primary">
-                  NT${total.toFixed(0)}
+                <Text className="text-sm text-muted">商品總金額</Text>
+                <Text className="text-sm text-foreground">
+                  NT${total.toLocaleString()}
                 </Text>
               </View>
+              <View className="flex-row justify-between items-center">
+                <Text className="text-sm text-muted">賣貨便折扣</Text>
+                <Text className="text-sm text-success font-semibold">
+                  -NT${discount}
+                </Text>
+              </View>
+              <View className="h-px bg-border my-1" />
+              <View className="flex-row justify-between items-center">
+                <Text className="text-base font-bold text-foreground">需匯款總金額</Text>
+                <Text className="text-xl font-bold text-primary">
+                  NT${transferAmount.toLocaleString()}
+                </Text>
+              </View>
+            </View>
+
+            {/* Discount Note */}
+            <View className="bg-warning/10 rounded-lg px-3 py-2">
+              <Text className="text-xs text-warning leading-4">
+                ※ 扣除的 NT$100 將在預購商品到貨後，提供賣貨便 100 元賣場下單。
+              </Text>
             </View>
 
             {/* Checkout Button */}
             <TouchableOpacity
               onPress={handleCheckout}
+              disabled={submitting}
               className="bg-primary rounded-lg py-3 items-center"
+              style={{ opacity: submitting ? 0.6 : 1 }}
             >
-              <Text className="text-white font-bold text-base">確認預購</Text>
+              <Text className="text-white font-bold text-base">
+                {submitting ? "處理中..." : "確認預購"}
+              </Text>
             </TouchableOpacity>
-
-            {/* Info */}
-            <Text className="text-xs text-muted text-center">
-              預購確認後，商品到貨時我們將發送通知並安排配送
-            </Text>
           </View>
         </>
       )}

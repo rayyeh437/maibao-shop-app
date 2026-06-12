@@ -399,6 +399,124 @@ async function startServer() {
     }
   }, 60_000); // Check every 60 seconds
 
+  // ===== Pre-order REST endpoints =====
+  app.post("/api/orders/create-preorder", async (req: Request, res: Response) => {
+    try {
+      const db = await getDb();
+      if (!db) return res.status(500).json({ error: "Database not available" });
+
+      const { userId, items, totalAmount, transferAmount } = req.body;
+      if (!userId || !items || !totalAmount) {
+        return res.status(400).json({ error: "Missing required fields" });
+      }
+
+      const { orders: ordersTable, orderItems: orderItemsTable } = await import("../../drizzle/schema");
+
+      // Generate order number
+      const orderNumber = `PO${Date.now().toString(36).toUpperCase()}${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+
+      // Create order
+      const [result] = await db.insert(ordersTable).values({
+        userId,
+        orderNumber,
+        totalAmount,
+        transferAmount: transferAmount || (totalAmount - 10000), // 扣除100元(以分為單位)
+        status: "pending",
+        paymentStatus: "awaiting_payment",
+        paymentMethod: "bank_transfer",
+      });
+
+      const orderId = (result as any).insertId;
+
+      // Create order items
+      for (const item of items) {
+        await db.insert(orderItemsTable).values({
+          orderId,
+          productId: item.productId || 0,
+          quantity: item.quantity,
+          price: item.price,
+        });
+      }
+
+      res.json({ success: true, orderId, orderNumber });
+    } catch (error) {
+      console.error("Create preorder error:", error);
+      res.status(500).json({ error: "Failed to create preorder" });
+    }
+  });
+
+  app.post("/api/orders/submit-payment", async (req: Request, res: Response) => {
+    try {
+      const db = await getDb();
+      if (!db) return res.status(500).json({ error: "Database not available" });
+
+      const { orderId, bankLastFiveDigits, paymentTime } = req.body;
+      if (!orderId) {
+        return res.status(400).json({ error: "Missing orderId" });
+      }
+      if (!bankLastFiveDigits && !paymentTime) {
+        return res.status(400).json({ error: "請提供匯款帳號末五碼或匯款時間" });
+      }
+
+      const { orders: ordersTable } = await import("../../drizzle/schema");
+      const { eq: eqOp } = await import("drizzle-orm");
+
+      await db
+        .update(ordersTable)
+        .set({
+          bankLastFiveDigits: bankLastFiveDigits || null,
+          paymentTime: paymentTime || null,
+          paymentStatus: "payment_submitted",
+          paymentSubmittedAt: new Date(),
+        })
+        .where(eqOp(ordersTable.id, orderId));
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Submit payment error:", error);
+      res.status(500).json({ error: "Failed to submit payment info" });
+    }
+  });
+
+  // Admin: approve/reject payment
+  app.post("/api/admin/orders/verify-payment", async (req: Request, res: Response) => {
+    try {
+      const db = await getDb();
+      if (!db) return res.status(500).json({ error: "Database not available" });
+
+      const { orderId, action } = req.body; // action: "approve" | "reject"
+      if (!orderId || !action) {
+        return res.status(400).json({ error: "Missing orderId or action" });
+      }
+
+      const { orders: ordersTable } = await import("../../drizzle/schema");
+      const { eq: eqOp } = await import("drizzle-orm");
+
+      if (action === "approve") {
+        await db
+          .update(ordersTable)
+          .set({
+            paymentStatus: "payment_verified",
+            paymentVerifiedAt: new Date(),
+            status: "confirmed",
+          })
+          .where(eqOp(ordersTable.id, orderId));
+      } else if (action === "reject") {
+        await db
+          .update(ordersTable)
+          .set({
+            paymentStatus: "payment_rejected",
+          })
+          .where(eqOp(ordersTable.id, orderId));
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Verify payment error:", error);
+      res.status(500).json({ error: "Failed to verify payment" });
+    }
+  });
+
   app.use(
     "/api/trpc",
     createExpressMiddleware({
