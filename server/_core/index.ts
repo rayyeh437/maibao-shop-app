@@ -517,6 +517,29 @@ async function startServer() {
     }
   });
 
+  // Use express-fileupload middleware before route handlers
+  const fileUploadMiddleware = (await import("express-fileupload")).default;
+  app.use(fileUploadMiddleware());
+
+  // Admin: upload product/carousel images
+  app.post("/api/admin/upload-image", async (req: any, res: Response) => {
+    try {
+      const file = req.files?.file;
+      if (!file) {
+        return res.status(400).json({ error: "No file provided" });
+      }
+
+      const { storagePut } = await import("../storage");
+      const key = `admin/images/${Date.now()}-${Math.random().toString(36).substring(7)}`;
+      const url = await storagePut(key, file.data);
+      res.json({ url });
+    } catch (error) {
+      console.error("Upload image error:", error);
+      res.status(500).json({ error: "Failed to upload image" });
+    }
+  });
+
+  // Mount tRPC
   app.use(
     "/api/trpc",
     createExpressMiddleware({

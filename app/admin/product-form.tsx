@@ -13,6 +13,7 @@ import {
 import { useState, useEffect } from "react";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import * as ImagePicker from "expo-image-picker";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
@@ -50,6 +51,8 @@ export default function ProductForm() {
     { id: productId! },
     { enabled: !!productId }
   );
+  const createProductMutation = trpc.admin.products.create.useMutation();
+  const updateProductMutation = trpc.admin.products.update.useMutation();
 
   useEffect(() => {
     if (categoriesData) {
@@ -81,6 +84,58 @@ export default function ProductForm() {
     setNewImageUrl("");
   };
 
+  const handlePickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: false,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        setLoading(true);
+        try {
+          // Upload image to server
+          const formData = new FormData();
+          formData.append("file", {
+            uri: asset.uri,
+            type: asset.type === "image" ? "image/jpeg" : "image/png",
+            name: asset.fileName || `image-${Date.now()}.jpg`,
+          } as any);
+
+          const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL || "http://127.0.0.1:3000";
+          const response = await fetch(`${apiBaseUrl}/api/admin/upload-image`, {
+            method: "POST",
+            body: formData,
+            headers: {
+              Accept: "application/json",
+            },
+          });
+
+          if (!response.ok) {
+            throw new Error("Upload failed");
+          }
+
+          const data = await response.json();
+          if (data.url) {
+            setImageUrls([...imageUrls, data.url]);
+            Alert.alert("成功", "圖片上傳成功");
+          } else {
+            Alert.alert("錯誤", "上傳失敗，請重試");
+          }
+        } catch (error) {
+          Alert.alert("錯誤", "上傳圖片失敗，請重試");
+        } finally {
+          setLoading(false);
+        }
+      }
+    } catch (error) {
+      Alert.alert("錯誤", "選擇圖片失敗");
+    }
+  };
+
   const handleRemoveImage = (index: number) => {
     setImageUrls(imageUrls.filter((_, i) => i !== index));
   };
@@ -105,10 +160,17 @@ export default function ProductForm() {
       };
 
       if (productId) {
-        // await updateProduct(productId, payload);
+        await updateProductMutation.mutateAsync({
+          id: productId,
+          ...payload,
+          images: imageUrls.join(","),
+        });
         Alert.alert("成功", "商品已更新");
       } else {
-        // await createProduct(payload);
+        await createProductMutation.mutateAsync({
+          ...payload,
+          images: imageUrls.join(","),
+        });
         Alert.alert("成功", "商品已新增");
       }
 
@@ -235,7 +297,7 @@ export default function ProductForm() {
                 商品圖片
               </Text>
 
-              {/* 圖片 URL 輸入 */}
+              {/* 圖片上傳方式選擇 */}
               <View style={{ flexDirection: "row", gap: 8, marginBottom: 12 }}>
                 <TextInput
                   style={{
@@ -269,6 +331,30 @@ export default function ProductForm() {
                   <MaterialIcons name="add" size={24} color={colors.background} />
                 </TouchableOpacity>
               </View>
+
+              {/* 從裝置上傳圖片按鈕 */}
+              <TouchableOpacity
+                style={{
+                  backgroundColor: colors.surface,
+                  borderRadius: 8,
+                  paddingHorizontal: 12,
+                  paddingVertical: 12,
+                  borderWidth: 1,
+                  borderColor: colors.primary,
+                  flexDirection: "row",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  gap: 8,
+                  marginBottom: 12,
+                }}
+                onPress={handlePickImage}
+                disabled={loading}
+              >
+                <MaterialIcons name="image" size={20} color={colors.primary} />
+                <Text style={{ color: colors.primary, fontWeight: "600" }}>
+                  從裝置選擇圖片
+                </Text>
+              </TouchableOpacity>
 
               {/* 圖片預覽 */}
               {imageUrls.length > 0 && (
