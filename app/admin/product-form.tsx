@@ -284,6 +284,101 @@ export default function ProductForm() {
               />
             </View>
 
+            {/* 商品特色（列點）*/}
+            <View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: "600",
+                    color: colors.foreground,
+                  }}
+                >
+                  商品特色（列點）
+                </Text>
+                <TouchableOpacity
+                  style={{
+                    backgroundColor: colors.primary,
+                    paddingHorizontal: 8,
+                    paddingVertical: 4,
+                    borderRadius: 4,
+                  }}
+                  onPress={() => {
+                    const details = formData.description.split("\n").filter((line) => line.trim());
+                    details.push("");
+                    setFormData({
+                      ...formData,
+                      description: details.join("\n"),
+                    });
+                  }}
+                  disabled={loading}
+                >
+                  <MaterialIcons name="add" size={16} color={colors.background} />
+                </TouchableOpacity>
+              </View>
+              <View style={{ gap: 8 }}>
+                {formData.description
+                  .split("\n")
+                  .filter((line) => line.trim())
+                  .map((line, index) => (
+                    <View
+                      key={index}
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                        backgroundColor: colors.surface,
+                        borderRadius: 6,
+                        paddingHorizontal: 12,
+                        paddingVertical: 8,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                      }}
+                    >
+                      <MaterialIcons
+                        name="check-circle"
+                        size={16}
+                        color={colors.primary}
+                      />
+                      <Text
+                        style={{
+                          flex: 1,
+                          fontSize: 14,
+                          color: colors.foreground,
+                        }}
+                      >
+                        {line}
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          const details = formData.description
+                            .split("\n")
+                            .filter((_, i) => i !== index);
+                          setFormData({
+                            ...formData,
+                            description: details.join("\n"),
+                          });
+                        }}
+                        disabled={loading}
+                      >
+                        <MaterialIcons
+                          name="close"
+                          size={16}
+                          color={colors.error}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                  ))}
+              </View>
+            </View>
+
             {/* 圖片上傳 */}
             <View>
               <Text
