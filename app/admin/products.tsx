@@ -99,6 +99,7 @@ export default function ProductsAdmin() {
             justifyContent: "center",
             alignItems: "center",
           }}
+          onPress={() => router.push(`/admin/product-form?productId=${item.id}`)}
         >
           <MaterialIcons name="edit" size={18} color={colors.background} />
         </TouchableOpacity>

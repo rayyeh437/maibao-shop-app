@@ -1,4 +1,4 @@
-import { db } from "@/server/db";
+import { getDb } from "@/server/db";
 import { categories } from "@/drizzle/schema";
 
 const DEFAULT_CATEGORIES = [
@@ -16,6 +16,12 @@ const DEFAULT_CATEGORIES = [
 async function seedCategories() {
   try {
     console.log("開始植入預設分類...");
+
+    const db = await getDb();
+    if (!db) {
+      console.error("資料庫連接失敗");
+      process.exit(1);
+    }
 
     // 檢查是否已有分類
     const existingCategories = await db.select().from(categories);
