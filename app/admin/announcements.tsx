@@ -1,4 +1,16 @@
-import { ScrollView, Text, View, TouchableOpacity, FlatList, Alert } from "react-native";
+import {
+  ScrollView,
+  Text,
+  View,
+  TouchableOpacity,
+  FlatList,
+  Alert,
+  Modal,
+  TextInput,
+  KeyboardAvoidingView,
+  Platform,
+  Switch,
+} from "react-native";
 import { useState, useEffect } from "react";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
@@ -15,12 +27,29 @@ interface Announcement {
   createdAt: Date;
 }
 
+const ANNOUNCEMENT_TYPES = [
+  { value: "announcement", label: "公告" },
+  { value: "promotion", label: "促銷" },
+  { value: "notice", label: "通知" },
+];
+
 export default function AnnouncementsAdmin() {
   const colors = useColors();
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showModal, setShowModal] = useState(false);
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [formData, setFormData] = useState({
+    title: "",
+    content: "",
+    type: "announcement",
+    isActive: true,
+  });
 
   const { data: announcementsData } = trpc.admin.announcements.list.useQuery();
+  const createMutation = trpc.admin.announcements.create.useMutation();
+  const updateMutation = trpc.admin.announcements.update.useMutation();
+  const deleteMutation = trpc.admin.announcements.delete.useMutation();
 
   useEffect(() => {
     if (announcementsData) {
@@ -28,6 +57,69 @@ export default function AnnouncementsAdmin() {
       setLoading(false);
     }
   }, [announcementsData]);
+
+  const handleOpenModal = (announcement?: Announcement) => {
+    if (announcement) {
+      setEditingId(announcement.id);
+      setFormData({
+        title: announcement.title,
+        content: announcement.content,
+        type: announcement.type,
+        isActive: announcement.isActive === 1,
+      });
+    } else {
+      setEditingId(null);
+      setFormData({
+        title: "",
+        content: "",
+        type: "announcement",
+        isActive: true,
+      });
+    }
+    setShowModal(true);
+  };
+
+  const handleCloseModal = () => {
+    setShowModal(false);
+    setEditingId(null);
+    setFormData({
+      title: "",
+      content: "",
+      type: "announcement",
+      isActive: true,
+    });
+  };
+
+  const handleSave = async () => {
+    if (!formData.title || !formData.content) {
+      Alert.alert("錯誤", "請填寫標題和內容");
+      return;
+    }
+
+    try {
+      if (editingId) {
+        await updateMutation.mutateAsync({
+          id: editingId,
+          title: formData.title,
+          content: formData.content,
+          type: formData.type as "announcement" | "promotion" | "notice",
+        });
+        Alert.alert("成功", "公告已更新");
+      } else {
+        await createMutation.mutateAsync({
+          title: formData.title,
+          content: formData.content,
+          type: formData.type as "announcement" | "promotion" | "notice",
+        });
+        Alert.alert("成功", "公告已新增");
+      }
+      handleCloseModal();
+      // Refetch announcements
+      window.location.reload();
+    } catch (error) {
+      Alert.alert("錯誤", "保存失敗，請重試");
+    }
+  };
 
   const handleDelete = (id: number, title: string) => {
     Alert.alert(
@@ -40,7 +132,10 @@ export default function AnnouncementsAdmin() {
           style: "destructive",
           onPress: async () => {
             try {
+              await deleteMutation.mutateAsync({ id });
               Alert.alert("成功", "公告已刪除");
+              // Refetch announcements
+              window.location.reload();
             } catch (error) {
               Alert.alert("錯誤", "刪除失敗，請重試");
             }
@@ -51,16 +146,8 @@ export default function AnnouncementsAdmin() {
   };
 
   const getTypeLabel = (type: string) => {
-    switch (type) {
-      case "announcement":
-        return "公告";
-      case "promotion":
-        return "促銷";
-      case "notice":
-        return "通知";
-      default:
-        return type;
-    }
+    const found = ANNOUNCEMENT_TYPES.find((t) => t.value === type);
+    return found ? found.label : type;
   };
 
   const renderAnnouncementItem = ({ item }: { item: Announcement }) => (
@@ -132,6 +219,7 @@ export default function AnnouncementsAdmin() {
               justifyContent: "center",
               alignItems: "center",
             }}
+            onPress={() => handleOpenModal(item)}
           >
             <MaterialIcons name="edit" size={18} color={colors.background} />
           </TouchableOpacity>
@@ -193,6 +281,7 @@ export default function AnnouncementsAdmin() {
               alignItems: "center",
               gap: 6,
             }}
+            onPress={() => handleOpenModal()}
           >
             <MaterialIcons name="add" size={18} color={colors.background} />
             <Text style={{ color: colors.background, fontWeight: "600" }}>
@@ -230,6 +319,259 @@ export default function AnnouncementsAdmin() {
           />
         )}
       </View>
+
+      {/* Add/Edit Modal */}
+      <Modal
+        visible={showModal}
+        transparent
+        animationType="slide"
+        onRequestClose={handleCloseModal}
+      >
+        <KeyboardAvoidingView
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+          style={{ flex: 1 }}
+        >
+          <View
+            style={{
+              flex: 1,
+              backgroundColor: "rgba(0, 0, 0, 0.5)",
+              justifyContent: "flex-end",
+            }}
+          >
+            <View
+              style={{
+                backgroundColor: colors.background,
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+                padding: 16,
+                maxHeight: "90%",
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 16,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 18,
+                    fontWeight: "600",
+                    color: colors.foreground,
+                  }}
+                >
+                  {editingId ? "編輯公告" : "新增公告"}
+                </Text>
+                <TouchableOpacity onPress={handleCloseModal}>
+                  <MaterialIcons name="close" size={24} color={colors.foreground} />
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView>
+                <View style={{ gap: 16 }}>
+                  {/* Title */}
+                  <View>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: "600",
+                        color: colors.foreground,
+                        marginBottom: 8,
+                      }}
+                    >
+                      標題 *
+                    </Text>
+                    <TextInput
+                      style={{
+                        backgroundColor: colors.surface,
+                        borderRadius: 8,
+                        paddingHorizontal: 12,
+                        paddingVertical: 12,
+                        fontSize: 14,
+                        color: colors.foreground,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                      }}
+                      placeholder="輸入公告標題"
+                      placeholderTextColor={colors.muted}
+                      value={formData.title}
+                      onChangeText={(text) =>
+                        setFormData({ ...formData, title: text })
+                      }
+                    />
+                  </View>
+
+                  {/* Content */}
+                  <View>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: "600",
+                        color: colors.foreground,
+                        marginBottom: 8,
+                      }}
+                    >
+                      內容 *
+                    </Text>
+                    <TextInput
+                      style={{
+                        backgroundColor: colors.surface,
+                        borderRadius: 8,
+                        paddingHorizontal: 12,
+                        paddingVertical: 12,
+                        fontSize: 14,
+                        color: colors.foreground,
+                        borderWidth: 1,
+                        borderColor: colors.border,
+                        minHeight: 120,
+                        textAlignVertical: "top",
+                      }}
+                      placeholder="輸入公告內容"
+                      placeholderTextColor={colors.muted}
+                      value={formData.content}
+                      onChangeText={(text) =>
+                        setFormData({ ...formData, content: text })
+                      }
+                      multiline
+                    />
+                  </View>
+
+                  {/* Type */}
+                  <View>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: "600",
+                        color: colors.foreground,
+                        marginBottom: 8,
+                      }}
+                    >
+                      類型
+                    </Text>
+                    <View style={{ flexDirection: "row", gap: 8 }}>
+                      {ANNOUNCEMENT_TYPES.map((type) => (
+                        <TouchableOpacity
+                          key={type.value}
+                          style={{
+                            flex: 1,
+                            backgroundColor:
+                              formData.type === type.value
+                                ? colors.primary
+                                : colors.surface,
+                            paddingVertical: 10,
+                            borderRadius: 8,
+                            borderWidth: 1,
+                            borderColor:
+                              formData.type === type.value
+                                ? colors.primary
+                                : colors.border,
+                            alignItems: "center",
+                          }}
+                          onPress={() =>
+                            setFormData({ ...formData, type: type.value })
+                          }
+                        >
+                          <Text
+                            style={{
+                              color:
+                                formData.type === type.value
+                                  ? colors.background
+                                  : colors.foreground,
+                              fontWeight: "600",
+                            }}
+                          >
+                            {type.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                    </View>
+                  </View>
+
+                  {/* Active Toggle */}
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      backgroundColor: colors.surface,
+                      paddingHorizontal: 12,
+                      paddingVertical: 12,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: "600",
+                        color: colors.foreground,
+                      }}
+                    >
+                      啟用
+                    </Text>
+                    <Switch
+                      value={formData.isActive}
+                      onValueChange={(value) =>
+                        setFormData({ ...formData, isActive: value })
+                      }
+                      trackColor={{
+                        false: colors.border,
+                        true: colors.primary,
+                      }}
+                      thumbColor={colors.background}
+                    />
+                  </View>
+
+                  {/* Buttons */}
+                  <View style={{ flexDirection: "row", gap: 12, marginTop: 16 }}>
+                    <TouchableOpacity
+                      style={{
+                        flex: 1,
+                        backgroundColor: colors.border,
+                        paddingVertical: 12,
+                        borderRadius: 8,
+                        alignItems: "center",
+                      }}
+                      onPress={handleCloseModal}
+                    >
+                      <Text
+                        style={{
+                          color: colors.foreground,
+                          fontWeight: "600",
+                        }}
+                      >
+                        取消
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={{
+                        flex: 1,
+                        backgroundColor: colors.primary,
+                        paddingVertical: 12,
+                        borderRadius: 8,
+                        alignItems: "center",
+                      }}
+                      onPress={handleSave}
+                    >
+                      <Text
+                        style={{
+                          color: colors.background,
+                          fontWeight: "600",
+                        }}
+                      >
+                        保存
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </ScrollView>
+            </View>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
     </ScreenContainer>
   );
 }
