@@ -164,9 +164,10 @@ export default function EditProfileScreen() {
       setOtpMessage("");
       await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
       
+      const normalizedMobile = profile.mobile.replace(/\D/g, "");
       const result = await sendOtpMutation.mutateAsync({
         userId: user.id,
-        mobile: profile.mobile,
+        mobile: normalizedMobile,
       });
 
       if (result.success) {
@@ -194,9 +195,10 @@ export default function EditProfileScreen() {
       setOtpVerifying(true);
       setOtpMessage("");
       
+      const normalizedMobile = profile.mobile.replace(/\D/g, "");
       const result = await verifyOtpMutation.mutateAsync({
         userId: user.id,
-        mobile: profile.mobile,
+        mobile: normalizedMobile,
         code: otpCode,
       });
 

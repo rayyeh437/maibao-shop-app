@@ -311,11 +311,11 @@ export default function ProductForm() {
                     borderRadius: 4,
                   }}
                   onPress={() => {
-                    const details = formData.description.split("\n").filter((line) => line.trim());
-                    details.push("");
+                    const currentDescription = formData.description || "";
+                    const newDescription = currentDescription ? currentDescription + "\n" : "";
                     setFormData({
                       ...formData,
-                      description: details.join("\n"),
+                      description: newDescription,
                     });
                   }}
                   disabled={loading}
