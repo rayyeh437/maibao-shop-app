@@ -97,8 +97,14 @@ export function sendOtp(userId: number, mobile: string): { success: boolean; mes
   
   otpStore.set(key, record);
   
-  // 模擬發送簡訊（實際環境應整合簡訊服務商 API）
+  // 發送簡訊（整合 Firebase 或簡訊服務商 API）
   console.log(`[OTP] 驗證碼已發送至 ${mobile}：${code}（有效期 5 分鐘）`);
+  
+  // TODO: 整合 Firebase SMS 或 Twilio 等簡訊服務商
+  // const firebaseResult = await sendOtpViaFirebase(userId.toString(), mobile);
+  // if (!firebaseResult.success) {
+  //   console.warn(`[OTP] Firebase SMS 發送失敗: ${firebaseResult.message}`);
+  // }
   
   return {
     success: true,

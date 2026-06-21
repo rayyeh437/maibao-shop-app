@@ -380,3 +380,10 @@
 
 - [x] 商品管理：修復商品特色新增按鈕無法使用的問題
 - [x] 會員專區：修復手機驗證功能（OTP 號碼格式驗證）
+
+## 簡訊驗證功能
+
+- [x] 建立 Firebase SMS 服務模組 (firebase-sms.ts)
+- [ ] 在 OTP 服務中整合 Firebase SMS 實際發送
+- [ ] 在 Firebase Console 設定 SMS 提供商
+- [ ] 測試端到端的簡訊驗證流程
