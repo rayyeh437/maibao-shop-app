@@ -387,3 +387,10 @@
 - [ ] 在 OTP 服務中整合 Firebase SMS 實際發送
 - [ ] 在 Firebase Console 設定 SMS 提供商
 - [ ] 測試端到端的簡訊驗證流程
+
+## 手機驗證狀態持久化
+
+- [x] 用戶表已有 mobileVerified 欄位
+- [x] OTP 驗證成功時保存狀態到資料庫
+- [x] 前端 loadUserProfile 已讀取 mobileVerified 狀態
+- [x] 手機驗證狀態在頁面重新整理後保留
