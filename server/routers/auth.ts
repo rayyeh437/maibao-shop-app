@@ -5,6 +5,8 @@ import { users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import * as crypto from "crypto";
 import { sendOtp, verifyOtp, isOtpVerified } from "../services/otp";
+import { checkAllRateLimits } from "../services/rate-limiter";
+import { getNormalizedClientIp } from "../\_core/ip-utils";
 
 function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
@@ -258,8 +260,20 @@ export const authRouter = router({
       userId: z.number(),
       mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效，請輸入 09 開頭的 10 位數字"),
     }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
       const { userId, mobile } = input;
+      
+      // 執行頻率限制檢查
+      const clientIp = getNormalizedClientIp(ctx.req);
+      const rateLimitCheck = checkAllRateLimits(clientIp, mobile);
+      
+      if (!rateLimitCheck.allowed) {
+        return {
+          success: false,
+          message: rateLimitCheck.reason || "請求過於頻繁，請稍後再試",
+        };
+      }
+      
       const result = await sendOtp(userId, mobile);
       return result;
     }),
