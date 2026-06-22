@@ -7,10 +7,10 @@
  * - 暫存驗證碼（5 分鐘有效期）
  * - 驗證輸入的驗證碼
  * - 防止頻繁發送（60 秒冷卻期）
- * 
- * 注意：目前為模擬模式，不實際發送簡訊。
- * 驗證碼會記錄在伺服器 console 中，方便測試。
+ * - 整合 Firebase Admin SDK 發送真實簡訊
  */
+
+import { sendOtpViaFirebaseAdmin, isFirebaseAdminConfigured } from "../_core/firebase-admin-sms";
 
 interface OtpRecord {
   code: string;
@@ -62,7 +62,7 @@ function cleanExpired(): void {
  * @returns 成功時返回 { success: true, message: string }
  * @throws 冷卻期未到或其他錯誤時拋出異常
  */
-export function sendOtp(userId: number, mobile: string): { success: boolean; message: string; cooldownSeconds?: number } {
+export async function sendOtp(userId: number, mobile: string): Promise<{ success: boolean; message: string; cooldownSeconds?: number }> {
   cleanExpired();
   
   const key = getKey(userId, mobile);
@@ -97,14 +97,29 @@ export function sendOtp(userId: number, mobile: string): { success: boolean; mes
   
   otpStore.set(key, record);
   
-  // 發送簡訊（整合 Firebase 或簡訊服務商 API）
-  console.log(`[OTP] 驗證碼已發送至 ${mobile}：${code}（有效期 5 分鐘）`);
-  
-  // TODO: 整合 Firebase SMS 或 Twilio 等簡訊服務商
-  // const firebaseResult = await sendOtpViaFirebase(userId.toString(), mobile);
-  // if (!firebaseResult.success) {
-  //   console.warn(`[OTP] Firebase SMS 發送失敗: ${firebaseResult.message}`);
-  // }
+  // 嘗試透過 Firebase Admin SDK 發送真實簡訊
+  if (isFirebaseAdminConfigured()) {
+    try {
+      const firebaseResult = await sendOtpViaFirebaseAdmin(userId.toString(), mobile);
+      if (firebaseResult.success) {
+        console.log(`[OTP] Firebase SMS 已發送至 ${mobile}（驗證碼：${code}，有效期 5 分鐘）`);
+        return {
+          success: true,
+          message: `驗證碼已發送至 ${mobile}`,
+        };
+      } else {
+        console.warn(`[OTP] Firebase SMS 發送失敗: ${firebaseResult.message}`);
+        // 降級到本地模擬模式
+        console.log(`[OTP] 降級到本地模擬模式。驗證碼：${code}（有效期 5 分鐘）`);
+      }
+    } catch (error) {
+      console.error(`[OTP] Firebase SMS 發送異常:`, error);
+      console.log(`[OTP] 降級到本地模擬模式。驗證碼：${code}（有效期 5 分鐘）`);
+    }
+  } else {
+    // Firebase 未配置，使用本地模擬模式
+    console.log(`[OTP] Firebase 未配置，使用本地模擬模式。驗證碼已發送至 ${mobile}：${code}（有效期 5 分鐘）`);
+  }
   
   return {
     success: true,

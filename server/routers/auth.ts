@@ -260,7 +260,7 @@ export const authRouter = router({
     }))
     .mutation(async ({ input }) => {
       const { userId, mobile } = input;
-      const result = sendOtp(userId, mobile);
+      const result = await sendOtp(userId, mobile);
       return result;
     }),
 
