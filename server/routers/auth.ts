@@ -6,7 +6,19 @@ import { eq } from "drizzle-orm";
 import * as crypto from "crypto";
 import { sendOtp, verifyOtp, isOtpVerified } from "../services/otp";
 import { checkAllRateLimits } from "../services/rate-limiter";
-import { getNormalizedClientIp } from "../\_core/ip-utils";
+import { getNormalizedClientIp } from "../_core/ip-utils";
+import {
+  generateCaptcha,
+  verifyCaptcha,
+  isCaptchaVerified,
+  generateCaptchaDataUrl,
+} from "../services/captcha";
+import {
+  recordIpRequest,
+  isCaptchaRequiredForIp,
+  setCaptchaIdForIp,
+  markCaptchaAsVerified,
+} from "../services/captcha-tracker";
 
 function hashPassword(password: string): string {
   return crypto.createHash("sha256").update(password).digest("hex");
@@ -259,9 +271,11 @@ export const authRouter = router({
     .input(z.object({
       userId: z.number(),
       mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效，請輸入 09 開頭的 10 位數字"),
+      captchaId: z.string().optional(),
+      captchaCode: z.string().optional(),
     }))
     .mutation(async ({ input, ctx }) => {
-      const { userId, mobile } = input;
+      const { userId, mobile, captchaId, captchaCode } = input;
       
       // 執行頻率限制檢查
       const clientIp = getNormalizedClientIp(ctx.req);
@@ -272,6 +286,51 @@ export const authRouter = router({
           success: false,
           message: rateLimitCheck.reason || "請求過於頻繁，請稍後再試",
         };
+      }
+      
+      // 記錄 IP 請求並檢查是否需要驗證碼
+      const trackerResult = recordIpRequest(clientIp);
+      
+      // 檢查是否需要驗證碼
+      if (trackerResult.captchaRequired) {
+        // 如果還沒有驗證碼 ID，生成新的
+        if (!captchaId) {
+          const { captchaId: newCaptchaId, code } = generateCaptcha(clientIp);
+          setCaptchaIdForIp(clientIp, newCaptchaId);
+          const imageUrl = generateCaptchaDataUrl(code);
+          
+          return {
+            success: false,
+            message: "請先完成圖形驗證",
+            requiresCaptcha: true,
+            captchaId: newCaptchaId,
+            captchaImage: imageUrl,
+          };
+        }
+        
+        // 驗證使用者提交的驗證碼
+        if (!captchaCode) {
+          return {
+            success: false,
+            message: "請輸入驗證碼",
+            requiresCaptcha: true,
+            captchaId,
+          };
+        }
+        
+        const captchaResult = verifyCaptcha(captchaId, captchaCode);
+        if (!captchaResult.verified) {
+          return {
+            success: false,
+            message: captchaResult.message || "驗證碼錯誤",
+            requiresCaptcha: true,
+            captchaId,
+            remaining: captchaResult.remaining,
+          };
+        }
+        
+        // 驗證碼驗證成功，標記 IP 為已驗證
+        markCaptchaAsVerified(clientIp);
       }
       
       const result = await sendOtp(userId, mobile);

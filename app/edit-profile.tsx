@@ -61,6 +61,13 @@ export default function EditProfileScreen() {
   const [otpVerifying, setOtpVerifying] = useState(false);
   const [otpMessage, setOtpMessage] = useState("");
   
+  // CAPTCHA 狀態
+  const [captchaRequired, setCaptchaRequired] = useState(false);
+  const [captchaId, setCaptchaId] = useState<string>("");
+  const [captchaImage, setCaptchaImage] = useState<string>("");
+  const [captchaCode, setCaptchaCode] = useState("");
+  const [captchaAttempts, setCaptchaAttempts] = useState(0);
+  
   // OTP tRPC mutations
   const sendOtpMutation = trpc.auth.sendOtp.useMutation();
   const verifyOtpMutation = trpc.auth.verifyOtp.useMutation();
@@ -168,17 +175,28 @@ export default function EditProfileScreen() {
       const result = await sendOtpMutation.mutateAsync({
         userId: user.id,
         mobile: normalizedMobile,
+        captchaId: captchaRequired ? captchaId : undefined,
+        captchaCode: captchaRequired ? captchaCode : undefined,
       });
 
       if (result.success) {
         setOtpSent(true);
         setOtpCooldown(60);
         setOtpMessage(result.message);
+        setCaptchaRequired(false);
+        setCaptchaCode("");
+      } else if ((result as any).requiresCaptcha) {
+        setCaptchaRequired(true);
+        setCaptchaId((result as any).captchaId);
+        if ((result as any).captchaImage) {
+          setCaptchaImage((result as any).captchaImage);
+        }
+        setOtpMessage(result.message);
+        if ((result as any).remaining !== undefined) {
+          setCaptchaAttempts((result as any).remaining);
+        }
       } else {
         setOtpMessage(result.message);
-        if (result.cooldownSeconds) {
-          setOtpCooldown(result.cooldownSeconds);
-        }
       }
     } catch (error) {
       console.error("[OTP] Send error:", error);
