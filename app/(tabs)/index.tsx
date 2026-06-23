@@ -11,6 +11,7 @@ import { Carousel, type CarouselItem } from "@/components/carousel";
 import { CategoryMenu, DEFAULT_CATEGORIES } from "@/components/category-menu";
 import { useColors } from "@/hooks/use-colors";
 import { useAuthSession } from "@/hooks/use-auth-session";
+import { SOCIAL_MEDIA_LINKS } from "@/constants/const";
 
 // 輪播圖片數據 - 寶可夢 30 週年慶典商品
 const CAROUSEL_ITEMS: CarouselItem[] = [
@@ -303,13 +304,31 @@ export default function HomeScreen() {
                       <Text className="text-sm text-primary">simengco@gmail.com</Text>
                     </View>
                   </TouchableOpacity>
-                  <TouchableOpacity className="flex-row gap-4 items-center">
-                    <View className="w-12 h-12 bg-primary rounded-full items-center justify-center flex-shrink-0">
-                      <MaterialIcons name="share" size={24} color="white" />
+                  <TouchableOpacity className="flex-row gap-4 items-center" onPress={() => WebBrowser.openBrowserAsync(SOCIAL_MEDIA_LINKS.instagram)}>
+                    <View className="w-12 h-12 bg-gradient-to-br from-[#833AB4] to-[#FD1D1D] rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="photo-camera" size={24} color="white" />
                     </View>
                     <View className="flex-1">
-                      <Text className="font-semibold text-foreground">社群媒體</Text>
-                      <Text className="text-sm text-primary">Facebook、Instagram、LINE</Text>
+                      <Text className="font-semibold text-foreground">Instagram</Text>
+                      <Text className="text-sm text-primary">@simengco</Text>
+                    </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity className="flex-row gap-4 items-center" onPress={() => WebBrowser.openBrowserAsync(SOCIAL_MEDIA_LINKS.facebook)}>
+                    <View className="w-12 h-12 bg-[#1877F2] rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="people" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground">Facebook</Text>
+                      <Text className="text-sm text-primary">SIMENG</Text>
+                    </View>
+                  </TouchableOpacity>
+                  <TouchableOpacity className="flex-row gap-4 items-center" onPress={() => WebBrowser.openBrowserAsync(SOCIAL_MEDIA_LINKS.threads)}>
+                    <View className="w-12 h-12 bg-foreground rounded-full items-center justify-center flex-shrink-0">
+                      <MaterialIcons name="forum" size={24} color="white" />
+                    </View>
+                    <View className="flex-1">
+                      <Text className="font-semibold text-foreground">Threads</Text>
+                      <Text className="text-sm text-primary">@simengco</Text>
                     </View>
                   </TouchableOpacity>
                 </View>
