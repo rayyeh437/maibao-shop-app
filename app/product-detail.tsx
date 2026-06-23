@@ -1,11 +1,12 @@
 import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, Image } from "react-native";
+import { ScrollView, Text, View, TouchableOpacity, Image, Alert } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as WebBrowser from "expo-web-browser";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { SHARE_OPTIONS, type ShareableProduct } from "@/lib/social-share";
 
 // 商品數據
 const PRODUCTS_DATA: Record<string, any> = {
@@ -96,6 +97,23 @@ export default function ProductDetailScreen() {
 
   const handleBuyNow = async () => {
     await WebBrowser.openBrowserAsync(product.shopUrl);
+  };
+
+  const handleShare = async (shareOption: typeof SHARE_OPTIONS[0]) => {
+    const shareableProduct: ShareableProduct = {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      description: product.description,
+    };
+
+    const url = shareOption.getUrl(shareableProduct);
+    
+    try {
+      await WebBrowser.openBrowserAsync(url);
+    } catch (error) {
+      Alert.alert("分享失敗", `無法打開 ${shareOption.name}，請稍後再試。`);
+    }
   };
 
   return (
@@ -207,6 +225,32 @@ export default function ProductDetailScreen() {
                 加入預購購物車
               </Text>
             </TouchableOpacity>
+          </View>
+
+          {/* Social Share Section */}
+          <View className="mt-8 border-t border-border pt-6">
+            <Text className="text-lg font-bold text-foreground mb-4">
+              分享商品
+            </Text>
+            <View className="flex-row gap-3 flex-wrap">
+              {SHARE_OPTIONS.map((option) => (
+                <TouchableOpacity
+                  key={option.id}
+                  onPress={() => handleShare(option)}
+                  className="flex-1 min-w-[45%] items-center gap-2 py-3 px-2 rounded-lg border border-border active:bg-surface"
+                >
+                  <View
+                    className="w-10 h-10 rounded-full items-center justify-center"
+                    style={{ backgroundColor: option.color }}
+                  >
+                    <MaterialIcons name={option.icon as any} size={20} color="white" />
+                  </View>
+                  <Text className="text-xs font-semibold text-foreground text-center">
+                    {option.name}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
 
           {/* Related Products */}
