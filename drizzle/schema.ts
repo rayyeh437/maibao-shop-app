@@ -229,3 +229,98 @@ export const pushTokens = mysqlTable("push_tokens", {
 
 export type PushToken = typeof pushTokens.$inferSelect;
 export type InsertPushToken = typeof pushTokens.$inferInsert;
+
+// 分享追蹤表
+export const shares = mysqlTable("shares", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  productId: int("productId").notNull(),
+  platform: varchar("platform", { length: 50 }).notNull(), // instagram, facebook, threads, whatsapp
+  rewardGiven: int("rewardGiven").default(0), // 是否已發放獎勵
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type Share = typeof shares.$inferSelect;
+export type InsertShare = typeof shares.$inferInsert;
+
+// 獎勵配置表（後台管理）
+export const rewardConfigs = mysqlTable("reward_configs", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(), // 獎勵名稱
+  description: text("description"),
+  rewardType: mysqlEnum("rewardType", ["points", "coupon"]).notNull(), // 獎勵類型
+  rewardValue: int("rewardValue").notNull(), // 積分數或優惠券折扣
+  rewardQuantity: int("rewardQuantity"), // 優惠券數量（如果是優惠券類型）
+  couponCode: varchar("couponCode", { length: 100 }), // 優惠券代碼（如果是優惠券類型）
+  couponType: mysqlEnum("couponType", ["app", "myship"]), // 優惠券使用平台
+  isActive: int("isActive").default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type RewardConfig = typeof rewardConfigs.$inferSelect;
+export type InsertRewardConfig = typeof rewardConfigs.$inferInsert;
+
+// 用戶獲得的獎勵表
+export const userRewards = mysqlTable("user_rewards", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  rewardConfigId: int("rewardConfigId").notNull(),
+  shareId: int("shareId"), // 關聯的分享記錄
+  points: int("points").default(0), // 獲得的積分
+  couponId: int("couponId"), // 關聯的優惠券
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type UserReward = typeof userRewards.$inferSelect;
+export type InsertUserReward = typeof userRewards.$inferInsert;
+
+// 優惠券表
+export const coupons = mysqlTable("coupons", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  code: varchar("code", { length: 100 }).notNull(),
+  description: text("description"),
+  discount: int("discount").notNull(), // 折扣金額或百分比
+  discountType: mysqlEnum("discountType", ["fixed", "percentage"]).default("fixed"), // 固定金額或百分比
+  couponType: mysqlEnum("couponType", ["app", "myship"]).notNull(), // 優惠券使用平台
+  expiryDate: timestamp("expiryDate"),
+  isUsed: int("isUsed").default(0),
+  usedAt: timestamp("usedAt"),
+  usedOrderId: int("usedOrderId"), // 使用該優惠券的訂單
+  source: mysqlEnum("source", ["share_reward", "promotion", "admin"]).default("share_reward"), // 優惠券來源
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Coupon = typeof coupons.$inferSelect;
+export type InsertCoupon = typeof coupons.$inferInsert;
+
+// 用戶積分表
+export const userPoints = mysqlTable("user_points", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  totalPoints: int("totalPoints").default(0),
+  usedPoints: int("usedPoints").default(0),
+  availablePoints: int("availablePoints").default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type UserPoints = typeof userPoints.$inferSelect;
+export type InsertUserPoints = typeof userPoints.$inferInsert;
+
+// 積分交易記錄表
+export const pointsTransactions = mysqlTable("points_transactions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  points: int("points").notNull(),
+  transactionType: mysqlEnum("transactionType", ["earn", "spend", "expire"]).notNull(),
+  description: varchar("description", { length: 255 }),
+  relatedShareId: int("relatedShareId"), // 關聯的分享記錄
+  relatedOrderId: int("relatedOrderId"), // 關聯的訂單
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PointsTransaction = typeof pointsTransactions.$inferSelect;
+export type InsertPointsTransaction = typeof pointsTransactions.$inferInsert;
