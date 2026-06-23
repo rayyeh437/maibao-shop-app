@@ -9,15 +9,19 @@ import { trpc } from "@/lib/trpc";
 
 interface Coupon {
   id: number;
+  userId: number;
   code: string;
   description: string | null;
-  discountType: "percentage" | "fixed";
-  discountValue: number;
-  maxUses: number | null;
-  usedCount: number;
-  expiresAt: string | null;
-  isActive: boolean;
+  discount: number;
+  discountType: "fixed" | "percentage";
+  couponType: "app" | "myship";
+  expiryDate: string | null;
+  isUsed: number;
+  usedAt: string | null;
+  usedOrderId: number | null;
+  source: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 export default function CouponManagementScreen() {
@@ -30,9 +34,9 @@ export default function CouponManagementScreen() {
     code: "",
     description: "",
     discountType: "percentage" as "percentage" | "fixed",
-    discountValue: 0,
-    maxUses: "",
-    expiresAt: "",
+    discount: 0,
+    couponType: "app" as "app" | "myship",
+    expiryDate: "",
   });
 
   useEffect(() => {
@@ -42,10 +46,9 @@ export default function CouponManagementScreen() {
   const loadCoupons = async () => {
     try {
       setLoading(true);
-      // TODO: Call API to fetch coupons
-      // const result = await trpc.admin.getCoupons.query();
-      // setCoupons(result);
-      setCoupons([]);
+      // @ts-ignore
+      const result = await (trpc.admin.coupons.list as any)();
+      setCoupons(result as Coupon[]);
     } catch (error) {
       Alert.alert("錯誤", "無法載入優惠券列表");
     } finally {
@@ -59,30 +62,30 @@ export default function CouponManagementScreen() {
       return;
     }
 
-    if (formData.discountValue <= 0) {
+    if (formData.discount <= 0) {
       Alert.alert("驗證失敗", "折扣金額必須大於 0");
       return;
     }
 
     try {
-      // TODO: Call API to create coupon
-      // await trpc.admin.createCoupon.mutate({
-      //   code: formData.code,
-      //   description: formData.description || null,
-      //   discountType: formData.discountType,
-      //   discountValue: formData.discountValue,
-      //   maxUses: formData.maxUses ? parseInt(formData.maxUses) : null,
-      //   expiresAt: formData.expiresAt || null,
-      // });
+      // @ts-ignore
+      await (trpc.admin.coupons.create as any).mutate({
+        code: formData.code,
+        description: formData.description || undefined,
+        discountType: formData.discountType,
+        discount: formData.discount,
+        couponType: formData.couponType,
+        expiryDate: formData.expiryDate || undefined,
+      });
 
       Alert.alert("成功", "優惠券已建立");
       setFormData({
         code: "",
         description: "",
         discountType: "percentage",
-        discountValue: 0,
-        maxUses: "",
-        expiresAt: "",
+        discount: 0,
+        couponType: "app",
+        expiryDate: "",
       });
       setShowForm(false);
       loadCoupons();
@@ -98,8 +101,8 @@ export default function CouponManagementScreen() {
         text: "刪除",
         onPress: async () => {
           try {
-            // TODO: Call API to delete coupon
-            // await trpc.admin.deleteCoupon.mutate({ id });
+            // @ts-ignore
+            await (trpc.admin.coupons.delete as any).mutate({ id });
             Alert.alert("成功", "優惠券已刪除");
             loadCoupons();
           } catch (error) {
@@ -236,11 +239,11 @@ export default function CouponManagementScreen() {
                 </Text>
                 <TextInput
                   placeholder="0"
-                  value={String(formData.discountValue)}
+                  value={String(formData.discount)}
                   onChangeText={(text) =>
                     setFormData({
                       ...formData,
-                      discountValue: parseFloat(text) || 0,
+                      discount: parseFloat(text) || 0,
                     })
                   }
                   className="bg-background border border-border rounded-lg px-3 py-2 text-foreground"
@@ -249,21 +252,53 @@ export default function CouponManagementScreen() {
                 />
               </View>
 
-              {/* Max Uses */}
-              <View className="gap-1">
+              {/* Coupon Type */}
+              <View className="gap-2">
                 <Text className="text-sm font-semibold text-foreground">
-                  最大使用次數（留空表示無限）
+                  優惠券平台
                 </Text>
-                <TextInput
-                  placeholder="100"
-                  value={formData.maxUses}
-                  onChangeText={(text) =>
-                    setFormData({ ...formData, maxUses: text })
-                  }
-                  className="bg-background border border-border rounded-lg px-3 py-2 text-foreground"
-                  placeholderTextColor={colors.muted}
-                  keyboardType="number-pad"
-                />
+                <View className="flex-row gap-2">
+                  <TouchableOpacity
+                    onPress={() =>
+                      setFormData({ ...formData, couponType: "app" })
+                    }
+                    className={`flex-1 py-2 px-3 rounded-lg border ${
+                      formData.couponType === "app"
+                        ? "bg-primary border-primary"
+                        : "bg-background border-border"
+                    }`}
+                  >
+                    <Text
+                      className={`text-center font-semibold ${
+                        formData.couponType === "app"
+                          ? "text-white"
+                          : "text-foreground"
+                      }`}
+                    >
+                      App
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={() =>
+                      setFormData({ ...formData, couponType: "myship" })
+                    }
+                    className={`flex-1 py-2 px-3 rounded-lg border ${
+                      formData.couponType === "myship"
+                        ? "bg-primary border-primary"
+                        : "bg-background border-border"
+                    }`}
+                  >
+                    <Text
+                      className={`text-center font-semibold ${
+                        formData.couponType === "myship"
+                          ? "text-white"
+                          : "text-foreground"
+                      }`}
+                    >
+                      賣貨便
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               {/* Expiry Date */}
@@ -273,9 +308,9 @@ export default function CouponManagementScreen() {
                 </Text>
                 <TextInput
                   placeholder="2024-12-31"
-                  value={formData.expiresAt}
+                  value={formData.expiryDate}
                   onChangeText={(text) =>
-                    setFormData({ ...formData, expiresAt: text })
+                    setFormData({ ...formData, expiryDate: text })
                   }
                   className="bg-background border border-border rounded-lg px-3 py-2 text-foreground"
                   placeholderTextColor={colors.muted}
@@ -335,21 +370,26 @@ export default function CouponManagementScreen() {
                   <View className="items-end gap-1">
                     <Text className="text-lg font-bold text-primary">
                       {coupon.discountType === "percentage"
-                        ? `${coupon.discountValue}%`
-                        : `$${coupon.discountValue}`}
-                    </Text>
-                    <Text className="text-xs text-muted">
-                      {coupon.usedCount}/{coupon.maxUses || "∞"} 次
+                        ? `${coupon.discount}%`
+                        : `$${coupon.discount}`}
                     </Text>
                   </View>
                 </View>
 
-                {coupon.expiresAt && (
+                {coupon.expiryDate && (
                   <Text className="text-xs text-warning">
-                    過期日期: {new Date(coupon.expiresAt).toLocaleDateString("zh-TW")}
+                    過期日期: {new Date(coupon.expiryDate).toLocaleDateString("zh-TW")}
                   </Text>
                 )}
 
+                <View className="flex-row gap-2 justify-between text-xs">
+                  <Text className="text-xs text-muted">
+                    平台: {coupon.couponType === "app" ? "App" : "賣貨便"}
+                  </Text>
+                  <Text className="text-xs text-muted">
+                    已使用: {coupon.isUsed ? "是" : "否"}
+                  </Text>
+                </View>
                 <View className="flex-row gap-2">
                   <TouchableOpacity
                     onPress={() => handleDeleteCoupon(coupon.id)}

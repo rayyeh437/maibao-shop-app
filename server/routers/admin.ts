@@ -8,6 +8,7 @@ import {
   carousels,
   announcements,
   users,
+  coupons,
   type InsertCategory,
   type InsertProduct,
   type InsertCarousel,
@@ -442,6 +443,52 @@ const rewardConfigRouter = router({
     }),
 });
 
+// 優惠券管理
+const couponRouter = router({
+  list: adminProcedure.query(async ({ ctx }) => {
+    const db = await getDatabase();
+    const userId = ctx.user?.id;
+    if (!userId) throw new Error("User not found");
+    return await db.select().from(coupons).orderBy(desc(coupons.createdAt));
+  }),
+
+  create: adminProcedure
+    .input(
+      z.object({
+        code: z.string().min(1),
+        description: z.string().optional(),
+        discountType: z.enum(["percentage", "fixed"]),
+        discount: z.number().positive(),
+        couponType: z.enum(["app", "myship"]),
+        expiryDate: z.string().optional(),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      const db = await getDatabase();
+      const userId = ctx.user?.id;
+      if (!userId) throw new Error("User not found");
+      
+      const result = await db.insert(coupons).values({
+        userId: userId,
+        code: input.code,
+        description: input.description || null,
+        discount: input.discount,
+        discountType: input.discountType,
+        couponType: input.couponType,
+        expiryDate: input.expiryDate ? new Date(input.expiryDate) : null,
+        source: "admin",
+      });
+      return result;
+    }),
+
+  delete: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      const db = await getDatabase();
+      return await db.delete(coupons).where(eq(coupons.id, input.id));
+    }),
+});
+
 export const adminRouter = router({
   categories: categoryRouter,
   products: productRouter,
@@ -450,4 +497,5 @@ export const adminRouter = router({
   announcements: announcementRouter,
   users: usersRouter,
   rewardConfigs: rewardConfigRouter,
+  coupons: couponRouter,
 });
