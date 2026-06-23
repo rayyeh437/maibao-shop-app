@@ -13,6 +13,7 @@ export default function AuthScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<"auth" | "verify" | "reset">("auth");
@@ -293,6 +294,25 @@ export default function AuthScreen() {
                   autoCapitalize="words"
                 />
               </View>
+            </View>
+          )}
+
+          {/* Referral Code Input (Registration Only) */}
+          {!isLogin && (
+            <View className="gap-2">
+              <Text className="text-sm font-semibold text-foreground">推薦代碼（選填）</Text>
+              <View className="flex-row items-center border border-border rounded-lg px-4 py-3 bg-background">
+                <MaterialIcons name="card-giftcard" size={20} color={colors.muted} />
+                <TextInput
+                  style={{ flex: 1, marginLeft: 8 }}
+                  placeholder="輸入推薦人會員編號"
+                  placeholderTextColor={colors.muted}
+                  value={referralCode}
+                  onChangeText={setReferralCode}
+                  autoCapitalize="characters"
+                />
+              </View>
+              <Text className="text-xs text-muted">輸入推薦人的會員編號即可獲得獎勵</Text>
             </View>
           )}
 
