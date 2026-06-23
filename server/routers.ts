@@ -10,6 +10,7 @@ import { ordersRouter } from "./routers/orders";
 import { productsRouter } from "./routers/products";
 import { notificationsRouter } from "./routers/notifications";
 import { sharesRouter } from "./routers/shares";
+import { referralsRouter } from "./routers/referrals";
 import { z } from "zod";
 import { getDb } from "./db";
 import { users } from "../drizzle/schema";
@@ -43,6 +44,7 @@ export const appRouter = router({
   email: emailRouter,
   admin: adminRouter,
   shares: sharesRouter,
+  referrals: referralsRouter,
 });
 
 export type AppRouter = typeof appRouter;

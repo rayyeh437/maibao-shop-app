@@ -324,3 +324,52 @@ export const pointsTransactions = mysqlTable("points_transactions", {
 
 export type PointsTransaction = typeof pointsTransactions.$inferSelect;
 export type InsertPointsTransaction = typeof pointsTransactions.$inferInsert;
+
+// 推薦獎勵配置表
+export const referralRewardConfigs = mysqlTable("referral_reward_configs", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(), // 獎勵名稱
+  description: text("description"),
+  rewardType: mysqlEnum("rewardType", ["points", "coupon"]).notNull(), // 獎勵類型
+  rewardValue: int("rewardValue").notNull(), // 積分數或優惠券折扣
+  rewardFor: mysqlEnum("rewardFor", ["referrer", "referee"]).notNull(), // 獎勵給推薦人或被推薦人
+  couponCode: varchar("couponCode", { length: 100 }), // 優惠券代碼（如果是優惠券類型）
+  couponType: mysqlEnum("couponType", ["app", "myship"]), // 優惠券使用平台
+  validityDays: int("validityDays").default(30), // 優惠券有效期（天）
+  isActive: int("isActive").default(1),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type ReferralRewardConfig = typeof referralRewardConfigs.$inferSelect;
+export type InsertReferralRewardConfig = typeof referralRewardConfigs.$inferInsert;
+
+// 推薦記錄表
+export const referrals = mysqlTable("referrals", {
+  id: int("id").autoincrement().primaryKey(),
+  referrerId: int("referrerId").notNull(), // 推薦人 ID
+  refereeId: int("refereeId").notNull(), // 被推薦人 ID
+  referralCode: varchar("referralCode", { length: 20 }).notNull(), // 推薦代碼（會員編號）
+  referralLink: varchar("referralLink", { length: 500 }), // 推薦連結
+  status: mysqlEnum("status", ["pending", "completed", "expired"]).default("pending"), // 推薦狀態
+  referrerRewardId: int("referrerRewardId"), // 推薦人獲得的獎勵 ID
+  refereeRewardId: int("refereeRewardId"), // 被推薦人獲得的獎勵 ID
+  completedAt: timestamp("completedAt"), // 推薦完成時間
+  expiryDate: timestamp("expiryDate"), // 推薦過期時間
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Referral = typeof referrals.$inferSelect;
+export type InsertReferral = typeof referrals.$inferInsert;
+
+// 用戶推薦統計表
+export const userReferralStats = mysqlTable("user_referral_stats", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(), // 用戶 ID
+  totalReferrals: int("totalReferrals").default(0), // 總推薦人數
+  successfulReferrals: int("successfulReferrals").default(0), // 成功推薦人數
+  totalReferralRewards: int("totalReferralRewards").default(0), // 獲得的推薦獎勵總額（積分或金額）
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type UserReferralStats = typeof userReferralStats.$inferSelect;
+export type InsertUserReferralStats = typeof userReferralStats.$inferInsert;
