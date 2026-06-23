@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert } from "react-native";
-import { useRouter } from "expo-router";
+import { useRouter, useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import * as Haptics from "expo-haptics";
 
@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getApiBaseUrl } from "@/constants/oauth";
 import * as Auth from "@/lib/_core/auth";
 import { Toast } from "@/components/toast";
+import { isValidReferralCode } from "@/lib/referral-utils";
 
 interface UserProfile {
   nickname: string;
@@ -30,9 +31,20 @@ export default function EditProfileScreen() {
   const colors = useColors();
   const { user, loading: authLoading } = useAuth();
   const { toasts, dismiss, success, error: showError } = useToast();
+  const params = useLocalSearchParams();
+  const [referralCode, setReferralCode] = useState<string | null>(null);
   
+  // Extract referral code from navigation params
+  useEffect(() => {
+    const ref = params?.referralCode;
+    if (ref && typeof ref === "string" && isValidReferralCode(ref)) {
+      setReferralCode(ref);
+    }
+  }, [params]);
+
   // Use tRPC mutations
   const updateProfileMutation = trpc.auth.updateProfile.useMutation();
+  const recordReferralMutation = trpc.referrals.recordReferral.useMutation();
   const createAddressMutation = trpc.addresses.create.useMutation();
   
   const [profile, setProfile] = useState<UserProfile>({

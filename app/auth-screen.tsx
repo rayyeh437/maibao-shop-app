@@ -83,12 +83,19 @@ export default function AuthScreen() {
     try {
       // 模擬驗證碼驗證
       if (verificationCode === "123456") {
-        Alert.alert("成功", "電子郵件驗證成功，請登入");
+        Alert.alert("成功", "電子郵件驗證成功，請完成個人資料");
+        // Navigate to edit-profile with referral code
+        const params = new URLSearchParams();
+        if (referralCode) {
+          params.append("referralCode", referralCode);
+        }
+        router.push(`/edit-profile?${params.toString()}`);
         setStep("auth");
         setIsLogin(true);
         setEmail("");
         setPassword("");
         setName("");
+        setReferralCode("");
         setVerificationCode("");
       } else {
         Alert.alert("錯誤", "驗證碼不正確");
