@@ -232,18 +232,18 @@ export default function ProductDetailScreen() {
             <Text className="text-lg font-bold text-foreground mb-4">
               分享商品
             </Text>
-            <View className="flex-row gap-3 flex-wrap">
+            <View className="flex-row gap-3 justify-center">
               {SHARE_OPTIONS.map((option) => (
                 <TouchableOpacity
                   key={option.id}
                   onPress={() => handleShare(option)}
-                  className="flex-1 min-w-[45%] items-center gap-2 py-3 px-2 rounded-lg border border-border active:bg-surface"
+                  className="flex-1 max-w-[30%] items-center gap-2 py-3 px-2 rounded-lg border border-border active:bg-surface"
                 >
                   <View
-                    className="w-10 h-10 rounded-full items-center justify-center"
+                    className="w-12 h-12 rounded-full items-center justify-center"
                     style={{ backgroundColor: option.color }}
                   >
-                    <MaterialIcons name={option.icon as any} size={20} color="white" />
+                    <MaterialIcons name={option.icon as any} size={24} color="white" />
                   </View>
                   <Text className="text-xs font-semibold text-foreground text-center">
                     {option.name}

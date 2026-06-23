@@ -41,14 +41,6 @@ export function generateThreadsShareText(product: ShareableProduct): string {
 }
 
 /**
- * Generate WhatsApp share text (bonus)
- */
-export function generateWhatsAppShareText(product: ShareableProduct): string {
-  const url = getProductShareUrl(product.id);
-  return `我想分享這個商品給你！\n\n${product.name}\nNT$${product.price.toLocaleString()}\n\n${product.description}\n\n${url}`;
-}
-
-/**
  * Share to Instagram via URL scheme
  * Note: On iOS/Android, this opens Instagram with the share intent
  */
@@ -78,13 +70,7 @@ export function getThreadsShareUrl(product: ShareableProduct): string {
   return `https://www.threads.net/`;
 }
 
-/**
- * Share to WhatsApp
- */
-export function getWhatsAppShareUrl(product: ShareableProduct): string {
-  const text = generateWhatsAppShareText(product);
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
-}
+
 
 /**
  * Get all available share options
@@ -118,12 +104,5 @@ export const SHARE_OPTIONS: ShareOption[] = [
     icon: "forum",
     color: "#000000",
     getUrl: getThreadsShareUrl,
-  },
-  {
-    id: "whatsapp",
-    name: "WhatsApp",
-    icon: "message",
-    color: "#25D366",
-    getUrl: getWhatsAppShareUrl,
   },
 ];

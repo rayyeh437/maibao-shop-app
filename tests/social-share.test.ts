@@ -3,10 +3,8 @@ import {
   generateInstagramShareText,
   generateFacebookShareText,
   generateThreadsShareText,
-  generateWhatsAppShareText,
   getProductShareUrl,
   getFacebookShareUrl,
-  getWhatsAppShareUrl,
   SHARE_OPTIONS,
   type ShareableProduct,
 } from "../lib/social-share";
@@ -42,12 +40,7 @@ describe("Social Share Service", () => {
       expect(text).toContain("SIMENG");
     });
 
-    it("should generate WhatsApp share text with URL", () => {
-      const text = generateWhatsAppShareText(mockProduct);
-      expect(text).toContain(mockProduct.name);
-      expect(text).toContain("NT$1,299");
-      expect(text).toContain("https://simeng.shop/product/");
-    });
+
   });
 
   describe("URL Generation", () => {
@@ -64,21 +57,16 @@ describe("Social Share Service", () => {
       expect(url).toContain("quote=");
     });
 
-    it("should generate WhatsApp share URL", () => {
-      const url = getWhatsAppShareUrl(mockProduct);
-      expect(url).toContain("wa.me");
-      expect(url).toContain("text=");
-    });
+
   });
 
   describe("Share Options", () => {
     it("should have all required share options", () => {
-      expect(SHARE_OPTIONS.length).toBeGreaterThan(0);
+      expect(SHARE_OPTIONS.length).toBe(3);
       const optionIds = SHARE_OPTIONS.map((opt) => opt.id);
       expect(optionIds).toContain("instagram");
       expect(optionIds).toContain("facebook");
       expect(optionIds).toContain("threads");
-      expect(optionIds).toContain("whatsapp");
     });
 
     it("should have valid share option structure", () => {
