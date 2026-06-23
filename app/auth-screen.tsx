@@ -86,7 +86,7 @@ export default function AuthScreen() {
         Alert.alert("成功", "電子郵件驗證成功，請完成個人資料");
         // Navigate to edit-profile with referral code
         const queryParams = referralCode ? `?referralCode=${encodeURIComponent(referralCode)}` : '';
-        router.push(`/edit-profile${queryParams}`);
+        router.push(`/edit-profile${queryParams}` as any);
         setStep("auth");
         setIsLogin(true);
         setEmail("");
