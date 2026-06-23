@@ -160,6 +160,20 @@ export default function ProfileScreen() {
               <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
             </TouchableOpacity>
 
+            {/* My Coupons */}
+            <TouchableOpacity 
+              onPress={() => router.push("/my-coupons")}
+              className="flex-row items-center justify-between bg-surface rounded-lg p-4"
+            >
+              <View className="flex-row items-center gap-3">
+                <MaterialIcons name="local-offer" size={20} color={colors.primary} />
+                <Text className="font-semibold text-foreground">
+                  我的優惠券
+                </Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+            </TouchableOpacity>
+
             {/* Notifications */}
             <TouchableOpacity 
               onPress={() => router.push("/notification-settings")}

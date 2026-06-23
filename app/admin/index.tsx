@@ -173,6 +173,20 @@ export default function AdminDashboard() {
       onPress: () => router.push("/admin/send-notification" as any),
       color: "#EF4444",
     },
+    {
+      icon: "card-giftcard",
+      title: "獎勵配置",
+      description: "設定分享和推薦獎勵",
+      onPress: () => router.push("/admin/reward-config" as any),
+      color: "#06B6D4",
+    },
+    {
+      icon: "local-offer",
+      title: "優惠券管理",
+      description: "建立和管理優惠券",
+      onPress: () => router.push("/admin/coupons" as any),
+      color: "#EC4899",
+    },
   ];
 
   return (
