@@ -1,10 +1,12 @@
 import { ScrollView, Text, View, TouchableOpacity, TextInput, ActivityIndicator, Alert } from "react-native";
 import { useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
+import { extractReferralCodeFromUrl, getReferralCodeFromRoute, isValidReferralCode } from "@/lib/referral-utils";
 
 export default function AuthScreen() {
   const router = useRouter();
@@ -18,6 +20,15 @@ export default function AuthScreen() {
   const [loading, setLoading] = useState(false);
   const [step, setStep] = useState<"auth" | "verify" | "reset">("auth");
   const [verificationCode, setVerificationCode] = useState("");
+
+  // Auto-populate referral code from URL parameters
+  const params = useLocalSearchParams();
+  useEffect(() => {
+    const refFromRoute = getReferralCodeFromRoute(params as Record<string, any>);
+    if (refFromRoute && isValidReferralCode(refFromRoute)) {
+      setReferralCode(refFromRoute);
+    }
+  }, [params]);
 
   const handleAuth = async () => {
     if (!email || !password) {
