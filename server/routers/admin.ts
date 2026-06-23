@@ -12,6 +12,7 @@ import {
   type InsertProduct,
   type InsertCarousel,
   type InsertAnnouncement,
+  rewardConfigs,
 } from "../../drizzle/schema";
 import { eq, desc, like, or, sql } from "drizzle-orm";
 
@@ -372,6 +373,75 @@ const usersRouter = router({
     }),
 });
 
+// 獎勵配置管理
+const rewardConfigRouter = router({
+  list: adminProcedure.query(async () => {
+    const db = await getDatabase();
+    return await db.select().from(rewardConfigs).orderBy(desc(rewardConfigs.createdAt));
+  }),
+
+  create: adminProcedure
+    .input(
+      z.object({
+        name: z.string().min(1),
+        rewardType: z.enum(["points", "coupon"]),
+        rewardValue: z.number().int().positive(),
+        description: z.string().optional(),
+        couponCode: z.string().optional(),
+        couponType: z.enum(["app", "myship"]).optional(),
+        isActive: z.boolean().default(true),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const db = await getDatabase();
+      const result = await db.insert(rewardConfigs).values({
+        name: input.name,
+        rewardType: input.rewardType,
+        rewardValue: input.rewardValue,
+        description: input.description,
+        couponCode: input.couponCode,
+        couponType: input.couponType,
+        isActive: input.isActive ? 1 : 0,
+      });
+      return result;
+    }),
+
+  update: adminProcedure
+    .input(
+      z.object({
+        id: z.number().int().positive(),
+        name: z.string().min(1).optional(),
+        rewardType: z.enum(["points", "coupon"]).optional(),
+        rewardValue: z.number().int().positive().optional(),
+        description: z.string().optional(),
+        couponCode: z.string().optional(),
+        couponType: z.enum(["app", "myship"]).optional(),
+        isActive: z.boolean().optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      const db = await getDatabase();
+      const { id, ...updates } = input;
+      const updateData: any = {};
+      if (updates.name !== undefined) updateData.name = updates.name;
+      if (updates.rewardType !== undefined) updateData.rewardType = updates.rewardType;
+      if (updates.rewardValue !== undefined) updateData.rewardValue = updates.rewardValue;
+      if (updates.description !== undefined) updateData.description = updates.description;
+      if (updates.couponCode !== undefined) updateData.couponCode = updates.couponCode;
+      if (updates.couponType !== undefined) updateData.couponType = updates.couponType;
+      if (updates.isActive !== undefined) updateData.isActive = updates.isActive ? 1 : 0;
+
+      return await db.update(rewardConfigs).set(updateData).where(eq(rewardConfigs.id, id));
+    }),
+
+  delete: adminProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      const db = await getDatabase();
+      return await db.delete(rewardConfigs).where(eq(rewardConfigs.id, input.id));
+    }),
+});
+
 export const adminRouter = router({
   categories: categoryRouter,
   products: productRouter,
@@ -379,4 +449,5 @@ export const adminRouter = router({
   carousels: carouselRouter,
   announcements: announcementRouter,
   users: usersRouter,
+  rewardConfigs: rewardConfigRouter,
 });
