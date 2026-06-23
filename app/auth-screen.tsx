@@ -85,11 +85,8 @@ export default function AuthScreen() {
       if (verificationCode === "123456") {
         Alert.alert("成功", "電子郵件驗證成功，請完成個人資料");
         // Navigate to edit-profile with referral code
-        const params = new URLSearchParams();
-        if (referralCode) {
-          params.append("referralCode", referralCode);
-        }
-        router.push(`/edit-profile?${params.toString()}`);
+        const queryParams = referralCode ? `?referralCode=${encodeURIComponent(referralCode)}` : '';
+        router.push(`/edit-profile${queryParams}`);
         setStep("auth");
         setIsLogin(true);
         setEmail("");
