@@ -1,14 +1,17 @@
 import React, { useState, useMemo } from "react";
 import { View, Text, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { trpc } from "@/lib/trpc";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { cn } from "@/lib/utils";
 
+
 type CouponType = "all" | "app" | "myship";
 
 export default function MyCouponsScreen() {
+  const router = useRouter();
   const colors = useColors();
   const [couponType, setCouponType] = useState<CouponType>("all");
   const [searchText, setSearchText] = useState("");
@@ -143,9 +146,14 @@ export default function MyCouponsScreen() {
   return (
     <ScreenContainer className="p-0">
       <ScrollView contentContainerStyle={{ flexGrow: 1 }} showsVerticalScrollIndicator={false}>
-        {/* Header */}
+        {/* Header with back button */}
         <View className="bg-primary px-6 py-6">
-          <Text className="text-2xl font-bold text-white mb-2">我的優惠券</Text>
+          <View className="flex-row items-center gap-3 mb-3">
+            <TouchableOpacity onPress={() => router.back()}>
+              <MaterialIcons name="arrow-back" size={24} color="white" />
+            </TouchableOpacity>
+            <Text className="text-2xl font-bold text-white flex-1">我的優惠券</Text>
+          </View>
           <Text className="text-sm text-white opacity-80">
             共 {filteredCoupons.length} 張優惠券
           </Text>
