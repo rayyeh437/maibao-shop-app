@@ -1,11 +1,12 @@
 import React, { useState, useMemo } from "react";
-import { View, Text, ScrollView, TouchableOpacity, TextInput } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, TextInput, Alert } from "react-native";
 import { useRouter } from "expo-router";
 import { ScreenContainer } from "@/components/screen-container";
 import { useColors } from "@/hooks/use-colors";
 import { trpc } from "@/lib/trpc";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import { cn } from "@/lib/utils";
+import * as Clipboard from "expo-clipboard";
 
 
 type CouponType = "all" | "app" | "myship";
@@ -58,6 +59,15 @@ export default function MyCouponsScreen() {
   const expiredCoupons = filteredCoupons.filter((c: any) => c.isExpired);
   const usedCoupons = filteredCoupons.filter((c: any) => c.isUsed);
 
+  const handleCopyCoupon = async (coupon: any) => {
+    try {
+      await Clipboard.setStringAsync(coupon.code);
+      Alert.alert("成功", `優惠券代碼 ${coupon.code} 已複製到剪貼簿`);
+    } catch (error) {
+      Alert.alert("錯誤", "複製失敗，請稍後重試");
+    }
+  };
+
   const renderCouponCard = (coupon: any) => {
     const isWarning = !coupon.isUsed && coupon.daysUntilExpiry !== null && coupon.daysUntilExpiry <= 7;
 
@@ -104,7 +114,7 @@ export default function MyCouponsScreen() {
         </View>
 
         {/* Status and expiry info */}
-        <View className="flex-row justify-between items-center">
+        <View className="flex-row justify-between items-center mb-3">
           <View className="flex-row items-center gap-1">
             {coupon.isUsed ? (
               <>
@@ -139,6 +149,17 @@ export default function MyCouponsScreen() {
             </Text>
           )}
         </View>
+
+        {/* Copy button for Sanchu coupons */}
+        {coupon.couponType === "myship" && !coupon.isUsed && !coupon.isExpired && (
+          <TouchableOpacity
+            onPress={() => handleCopyCoupon(coupon)}
+            className="bg-blue-500 rounded-lg px-3 py-2 flex-row items-center justify-center gap-2"
+          >
+            <MaterialIcons name="content-copy" size={16} color="white" />
+            <Text className="text-sm font-semibold text-white">複製到賣貨便</Text>
+          </TouchableOpacity>
+        )}
       </View>
     );
   };

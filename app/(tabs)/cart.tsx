@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { ScrollView, Text, View, TouchableOpacity, Alert } from "react-native";
+import React, { useState, useEffect } from "react";
+import { ScrollView, Text, View, TouchableOpacity, Alert, TextInput, Modal } from "react-native";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 import { ScreenContainer } from "@/components/screen-container";
@@ -7,6 +7,7 @@ import { useColors } from "@/hooks/use-colors";
 import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "expo-router";
 import { getApiBaseUrl } from "@/constants/oauth";
+
 
 interface PreorderItem {
   id: string;
@@ -38,11 +39,17 @@ export default function CartScreen() {
     },
   ]);
   const [submitting, setSubmitting] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState<any>(null);
+  const [showCouponModal, setShowCouponModal] = useState(false);
+  const [validatingCoupon, setValidatingCoupon] = useState(false);
 
   const isEmpty = cartItems.length === 0;
   const total = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const discount = 100;
-  const transferAmount = Math.max(total - discount, 0);
+  const couponDiscount = appliedCoupon?.discount || 0;
+  const discount = 100; // Fixed discount from Sanchu
+  const totalDiscount = couponDiscount + discount;
+  const transferAmount = Math.max(total - totalDiscount, 0);
 
   const handleQuantityChange = (id: string, newQuantity: number) => {
     if (newQuantity < 1) return;
@@ -55,6 +62,51 @@ export default function CartScreen() {
 
   const handleRemoveItem = (id: string) => {
     setCartItems(cartItems.filter((item) => item.id !== id));
+  };
+
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) {
+      Alert.alert("錯誤", "請輸入優惠券代碼");
+      return;
+    }
+
+    setValidatingCoupon(true);
+    try {
+      // Call the API directly using fetch
+      const apiUrl = getApiBaseUrl();
+      const response = await fetch(apiUrl + "/api/trpc/shares.validateCoupon", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          couponCode: couponCode.trim().toUpperCase(),
+          totalAmount: total * 100, // Convert to cents
+        }),
+      });
+      const result = await response.json();
+      const data = result.result?.data || result.data;
+
+      if (data?.success) {
+        setAppliedCoupon({
+          code: couponCode.trim().toUpperCase(),
+          discount: data.discount,
+          discountType: data.discountType,
+          discountValue: data.discountValue,
+        });
+        setCouponCode("");
+        setShowCouponModal(false);
+        Alert.alert("成功", "優惠券已套用");
+      } else {
+        Alert.alert("錯誤", data?.message || "優惠券驗證失敗");
+      }
+    } catch (error) {
+      Alert.alert("錯誤", "優惠券驗證失敗，請稍後重試");
+    } finally {
+      setValidatingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
   };
 
   const handleCheckout = () => {
@@ -84,9 +136,15 @@ export default function CartScreen() {
       return;
     }
 
+    let confirmText = `確認預購 ${cartItems.length} 項商品？\n\n商品總金額：NT$${total.toLocaleString()}\n賣貨便折扣：-NT$${discount}`;
+    if (appliedCoupon) {
+      confirmText += `\n優惠券折扣：-NT$${appliedCoupon.discount}`;
+    }
+    confirmText += `\n需匯款總金額：NT$${transferAmount.toLocaleString()}`;
+
     Alert.alert(
       "確認預購",
-      `確認預購 ${cartItems.length} 項商品？\n\n商品總金額：NT$${total.toLocaleString()}\n賣貨便折扣：-NT$${discount}\n需匯款總金額：NT$${transferAmount.toLocaleString()}`,
+      confirmText,
       [
         { text: "取消", onPress: () => {} },
         {
@@ -114,6 +172,7 @@ export default function CartScreen() {
           })),
           totalAmount: total * 100,
           transferAmount: transferAmount * 100,
+          appliedCouponId: appliedCoupon?.couponId,
         }),
       });
 
@@ -257,6 +316,14 @@ export default function CartScreen() {
                   -NT${discount}
                 </Text>
               </View>
+              {appliedCoupon && (
+                <View className="flex-row justify-between items-center">
+                  <Text className="text-sm text-muted">優惠券折扣</Text>
+                  <Text className="text-sm text-success font-semibold">
+                    -NT${appliedCoupon.discount}
+                  </Text>
+                </View>
+              )}
               <View className="h-px bg-border my-1" />
               <View className="flex-row justify-between items-center">
                 <Text className="text-base font-bold text-foreground">需匯款總金額</Text>
@@ -264,6 +331,34 @@ export default function CartScreen() {
                   NT${transferAmount.toLocaleString()}
                 </Text>
               </View>
+            </View>
+
+            {/* Coupon Section */}
+            <View className="gap-2">
+              {appliedCoupon ? (
+                <View className="bg-success/10 rounded-lg px-3 py-2 flex-row items-center justify-between">
+                  <View className="flex-1">
+                    <Text className="text-xs text-success font-semibold">✓ 優惠券已套用</Text>
+                    <Text className="text-xs text-success mt-1">
+                      代碼：{appliedCoupon.code}
+                    </Text>
+                  </View>
+                  <TouchableOpacity onPress={handleRemoveCoupon}>
+                    <MaterialIcons name="close" size={18} color={colors.success} />
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  onPress={() => setShowCouponModal(true)}
+                  className="bg-primary/10 rounded-lg px-3 py-2 flex-row items-center justify-between"
+                >
+                  <View className="flex-row items-center gap-2">
+                    <MaterialIcons name="local-offer" size={16} color={colors.primary} />
+                    <Text className="text-sm text-primary font-semibold">套用優惠券</Text>
+                  </View>
+                  <MaterialIcons name="chevron-right" size={18} color={colors.primary} />
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Discount Note */}
@@ -287,6 +382,60 @@ export default function CartScreen() {
           </View>
         </>
       )}
+
+      {/* Coupon Modal */}
+      <Modal
+        visible={showCouponModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowCouponModal(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-end">
+          <View className="bg-white rounded-t-2xl p-4 gap-4">
+            {/* Header */}
+            <View className="flex-row items-center justify-between mb-2">
+              <Text className="text-lg font-bold text-foreground">套用優惠券</Text>
+              <TouchableOpacity onPress={() => setShowCouponModal(false)}>
+                <MaterialIcons name="close" size={24} color={colors.foreground} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Input */}
+            <View className="gap-2">
+              <Text className="text-sm font-semibold text-foreground">優惠券代碼</Text>
+              <TextInput
+                placeholder="輸入優惠券代碼"
+                value={couponCode}
+                onChangeText={setCouponCode}
+                autoCapitalize="characters"
+                editable={!validatingCoupon}
+                className="border border-border rounded-lg px-3 py-2 text-foreground"
+                placeholderTextColor={colors.muted}
+              />
+            </View>
+
+            {/* Buttons */}
+            <View className="flex-row gap-2 mt-4">
+              <TouchableOpacity
+                onPress={() => setShowCouponModal(false)}
+                className="flex-1 border border-border rounded-lg py-3 items-center"
+              >
+                <Text className="text-foreground font-semibold">取消</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleApplyCoupon}
+                disabled={validatingCoupon}
+                className="flex-1 bg-primary rounded-lg py-3 items-center"
+                style={{ opacity: validatingCoupon ? 0.6 : 1 }}
+              >
+                <Text className="text-white font-semibold">
+                  {validatingCoupon ? "驗證中..." : "套用"}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScreenContainer>
   );
 }

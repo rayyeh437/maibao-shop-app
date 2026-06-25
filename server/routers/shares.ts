@@ -142,6 +142,88 @@ export const sharesRouter = router({
   }),
 
   /**
+   * Validate and apply coupon to order
+   */
+  validateCoupon: protectedProcedure
+    .input(
+      z.object({
+        couponCode: z.string().min(1),
+        totalAmount: z.number().positive(),
+      })
+    )
+    .query(async ({ input, ctx }) => {
+      try {
+        const db = await (await import("../db")).getDb();
+        if (!db) throw new Error("Database not available");
+
+        // Find coupon by code
+        const { coupons } = await import("../../drizzle/schema");
+        const { eq, and } = await import("drizzle-orm");
+        
+        const couponResult = await db
+          .select()
+          .from(coupons)
+          .where(
+            and(
+              eq(coupons.code, input.couponCode),
+              eq(coupons.couponType, "app"),
+              eq(coupons.isUsed, 0)
+            )
+          )
+          .limit(1);
+
+        if (couponResult.length === 0) {
+          return {
+            success: false,
+            message: "優惠券不存在或已使用",
+            discount: 0,
+          };
+        }
+
+        const coupon = couponResult[0];
+        const now = new Date();
+        const expiryDate = new Date(coupon.expiryDate || 0);
+
+        // Check if coupon is expired
+        if (expiryDate <= now) {
+          return {
+            success: false,
+            message: "優惠券已過期",
+            discount: 0,
+          };
+        }
+
+        // Calculate discount
+        let discountAmount = 0;
+        if (coupon.discountType === "percentage") {
+          discountAmount = Math.floor((input.totalAmount * coupon.discount) / 100);
+        } else {
+          discountAmount = coupon.discount;
+        }
+
+        // Ensure discount doesn't exceed total amount
+        discountAmount = Math.min(discountAmount, input.totalAmount);
+
+        return {
+          success: true,
+          message: "優惠券驗證成功",
+          couponId: coupon.id,
+          discount: discountAmount,
+          discountType: coupon.discountType,
+          discountValue: coupon.discount,
+          finalAmount: Math.max(0, input.totalAmount - discountAmount),
+        };
+      } catch (error) {
+        console.error("[Coupon Validation] Error:", error);
+        return {
+          success: false,
+          message: "優惠券驗證失敗",
+          discount: 0,
+        };
+      }
+    }),
+
+  /**
    * Get reward statistics (admin only)
    */
   getRewardStatistics: publicProcedure.query(async () => {
