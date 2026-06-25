@@ -7,10 +7,11 @@
  * - 暫存驗證碼（5 分鐘有效期）
  * - 驗證輸入的驗證碼
  * - 防止頻繁發送（60 秒冷卻期）
- * - 整合 Firebase Admin SDK 發送真實簡訊
+ * - 優先使用山竹簡訊（台灣門號），國際號碼使用 Twilio
  */
 
-import { sendOtpViaFirebaseAdmin, isFirebaseAdminConfigured } from "../_core/firebase-admin-sms";
+import { sendSmsViaSanchu } from "./sanchu-sms";
+import { sendSmsOtp as sendSmsViaTwilio } from "./twilio-sms";
 
 interface OtpRecord {
   code: string;
@@ -58,150 +59,120 @@ function cleanExpired(): void {
 
 /**
  * 發送 OTP 驗證碼
+ * 優先使用山竹簡訊（台灣門號），失敗則使用 Twilio（國際門號）
  * 
  * @returns 成功時返回 { success: true, message: string }
- * @throws 冷卻期未到或其他錯誤時拋出異常
  */
-export async function sendOtp(userId: number, mobile: string): Promise<{ success: boolean; message: string; cooldownSeconds?: number }> {
-  cleanExpired();
-  
-  const key = getKey(userId, mobile);
-  const existing = otpStore.get(key);
-  
-  // 檢查冷卻期
-  if (existing && !existing.verified) {
-    const elapsed = Date.now() - existing.createdAt;
-    if (elapsed < OTP_COOLDOWN_MS) {
-      const remainingSeconds = Math.ceil((OTP_COOLDOWN_MS - elapsed) / 1000);
+export async function sendOtp(userId: number, mobile: string): Promise<{ success: boolean; message: string }> {
+  try {
+    cleanExpired();
+    const key = getKey(userId, mobile);
+    const existing = otpStore.get(key);
+
+    // 檢查冷卻期
+    if (existing && Date.now() - existing.createdAt < OTP_COOLDOWN_MS) {
+      const remainingSeconds = Math.ceil((OTP_COOLDOWN_MS - (Date.now() - existing.createdAt)) / 1000);
       return {
         success: false,
-        message: `請等待 ${remainingSeconds} 秒後再重新發送`,
-        cooldownSeconds: remainingSeconds,
+        message: `請等待 ${remainingSeconds} 秒後再試`,
       };
     }
-  }
-  
-  // 產生新驗證碼
-  const code = generateCode();
-  const now = Date.now();
-  
-  const record: OtpRecord = {
-    code,
-    mobile,
-    userId,
-    createdAt: now,
-    expiresAt: now + OTP_EXPIRY_MS,
-    verified: false,
-    attempts: 0,
-  };
-  
-  otpStore.set(key, record);
-  
-  // 嘗試透過 Firebase Admin SDK 發送真實簡訊
-  if (isFirebaseAdminConfigured()) {
-    try {
-      const firebaseResult = await sendOtpViaFirebaseAdmin(userId.toString(), mobile);
-      if (firebaseResult.success) {
-        console.log(`[OTP] Firebase SMS 已發送至 ${mobile}（驗證碼：${code}，有效期 5 分鐘）`);
-        return {
-          success: true,
-          message: `驗證碼已發送至 ${mobile}`,
-        };
-      } else {
-        console.warn(`[OTP] Firebase SMS 發送失敗: ${firebaseResult.message}`);
-        // 降級到本地模擬模式
-        console.log(`[OTP] 降級到本地模擬模式。驗證碼：${code}（有效期 5 分鐘）`);
-      }
-    } catch (error) {
-      console.error(`[OTP] Firebase SMS 發送異常:`, error);
-      console.log(`[OTP] 降級到本地模擬模式。驗證碼：${code}（有效期 5 分鐘）`);
+
+    const code = generateCode();
+    const now = Date.now();
+
+    // 優先使用山竹簡訊（台灣門號），失敗則使用 Twilio（國際門號）
+    let sent = await sendSmsViaSanchu(mobile, code);
+    if (!sent) {
+      sent = await sendSmsViaTwilio(mobile, code);
     }
-  } else {
-    // Firebase 未配置，使用本地模擬模式
-    console.log(`[OTP] Firebase 未配置，使用本地模擬模式。驗證碼已發送至 ${mobile}：${code}（有效期 5 分鐘）`);
+    
+    if (!sent) {
+      return {
+        success: false,
+        message: "簡訊發送失敗，請稍後重試",
+      };
+    }
+
+    // 暫存 OTP 記錄
+    otpStore.set(key, {
+      code,
+      mobile,
+      userId,
+      createdAt: now,
+      expiresAt: now + OTP_EXPIRY_MS,
+      verified: false,
+      attempts: 0,
+    });
+
+    return {
+      success: true,
+      message: "驗證碼已發送至您的手機",
+    };
+  } catch (error) {
+    console.error("Failed to send OTP:", error);
+    return {
+      success: false,
+      message: "發送驗證碼失敗，請稍後重試",
+    };
   }
-  
-  return {
-    success: true,
-    message: `驗證碼已發送至 ${mobile}`,
-  };
 }
 
 /**
  * 驗證 OTP 驗證碼
- * 
- * @returns 驗證結果
  */
-export function verifyOtp(userId: number, mobile: string, code: string): { success: boolean; message: string } {
-  cleanExpired();
-  
-  const key = getKey(userId, mobile);
-  const record = otpStore.get(key);
-  
-  if (!record) {
-    return {
-      success: false,
-      message: "驗證碼不存在或已過期，請重新發送",
-    };
+export function verifyOtp(
+  userId: number,
+  mobile: string,
+  code: string
+): { success: boolean; message: string } {
+  try {
+    cleanExpired();
+    const key = getKey(userId, mobile);
+    const record = otpStore.get(key);
+
+    if (!record) {
+      return { success: false, message: "驗證碼不存在或已過期" };
+    }
+
+    // 檢查過期
+    if (Date.now() > record.expiresAt) {
+      otpStore.delete(key);
+      return { success: false, message: "驗證碼已過期" };
+    }
+
+    // 檢查嘗試次數
+    if (record.attempts >= MAX_ATTEMPTS) {
+      return { success: false, message: "嘗試次數過多，請重新申請驗證碼" };
+    }
+
+    // 檢查驗證碼
+    if (code !== record.code) {
+      record.attempts++;
+      return { success: false, message: "驗證碼不正確" };
+    }
+
+    // 驗證成功
+    record.verified = true;
+    return { success: true, message: "驗證成功" };
+  } catch (error) {
+    console.error("Failed to verify OTP:", error);
+    return { success: false, message: "驗證失敗，請稍後重試" };
   }
-  
-  if (record.verified) {
-    return {
-      success: true,
-      message: "此手機號碼已驗證",
-    };
-  }
-  
-  // 檢查是否過期
-  if (Date.now() > record.expiresAt) {
-    otpStore.delete(key);
-    return {
-      success: false,
-      message: "驗證碼已過期，請重新發送",
-    };
-  }
-  
-  // 檢查嘗試次數
-  if (record.attempts >= MAX_ATTEMPTS) {
-    otpStore.delete(key);
-    return {
-      success: false,
-      message: "驗證碼嘗試次數過多，請重新發送",
-    };
-  }
-  
-  // 增加嘗試次數
-  record.attempts += 1;
-  
-  // 驗證碼比對
-  if (record.code !== code) {
-    return {
-      success: false,
-      message: `驗證碼錯誤，還剩 ${MAX_ATTEMPTS - record.attempts} 次嘗試機會`,
-    };
-  }
-  
-  // 驗證成功
-  record.verified = true;
-  return {
-    success: true,
-    message: "手機號碼驗證成功",
-  };
 }
 
 /**
- * 檢查某手機號碼是否已通過 OTP 驗證
- */
-export function isOtpVerified(userId: number, mobile: string): boolean {
-  const key = getKey(userId, mobile);
-  const record = otpStore.get(key);
-  return record?.verified === true;
-}
-
-/**
- * 清除用戶的 OTP 記錄（例如手機號碼變更時）
+ * 清除 OTP 記錄（驗證成功後）
  */
 export function clearOtp(userId: number, mobile: string): void {
   const key = getKey(userId, mobile);
   otpStore.delete(key);
+}
+
+/**
+ * 取得 OTP 記錄（用於測試）
+ */
+export function getOtpRecord(userId: number, mobile: string): OtpRecord | undefined {
+  const key = getKey(userId, mobile);
+  return otpStore.get(key);
 }
