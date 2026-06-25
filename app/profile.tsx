@@ -172,6 +172,19 @@ export default function ProfileScreen() {
                 </Text>
               </View>
               <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+                        {/* Referral Center */}
+            <TouchableOpacity
+              onPress={() => router.push("/referral-center")}
+              className="flex-row items-center justify-between bg-surface rounded-lg p-4"
+            >
+              <View className="flex-row items-center gap-3">
+                <MaterialIcons name="people" size={20} color={colors.primary} />
+                <Text className="font-semibold text-foreground">
+                  推薦中心
+                </Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
+            </TouchableOpacity>
             </TouchableOpacity>
 
             {/* Notifications */}
