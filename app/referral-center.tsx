@@ -18,10 +18,24 @@ export default function ReferralCenterScreen() {
   // @ts-ignore
   const { data: referralStats, isLoading } = trpc.referrals.getMyStats.useQuery();
 
-  const referralLink = user?.id ? `https://maibaoshop.app/register?ref=${user.id}` : "";
-  const memberCode = user?.id || "---";
+  const formatMemberCode = (id: number | string | undefined): string => {
+    if (!id) return "---";
+    const numId = typeof id === "string" ? parseInt(id, 10) : id;
+    return `SM${String(numId).padStart(6, "0")}`;
+  };
+
+  const memberCode = formatMemberCode(user?.id);
+  const referralLink = user?.id ? `https://maibaoshop.app/register?ref=${memberCode}` : "";
 
   const handleCopyLink = async () => {
+    if (memberCode && memberCode !== "---") {
+      await Clipboard.setString(memberCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleCopyReferralLink = async () => {
     if (referralLink) {
       await Clipboard.setString(referralLink);
       setCopied(true);
@@ -32,7 +46,7 @@ export default function ReferralCenterScreen() {
   const handleShareLink = async () => {
     try {
       await Share.share({
-        message: `加入我的推薦計劃！使用我的推薦代碼 ${user?.id} 或點擊連結註冊，雙方都可獲得獎勵！\n\n${referralLink}`,
+        message: `加入我的推薦計劃！使用我的推薦代碼 ${memberCode} 或點擊連結註冊，雙方都可獲得獎勵！\n\n${referralLink}`,
         title: "推薦 SIMENG",
       });
     } catch (error) {
