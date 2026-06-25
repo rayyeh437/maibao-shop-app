@@ -81,6 +81,7 @@
     "superjson": "^1.13.3",
     "tailwind-merge": "^2.6.0",
     "tw-city-selector": "^2.1.2",
+    "twilio": "^6.0.2",
     "zod": "^4.2.1"
   },
   "devDependencies": {

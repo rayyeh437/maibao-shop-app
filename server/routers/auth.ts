@@ -4,7 +4,7 @@ import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { eq } from "drizzle-orm";
 import * as crypto from "crypto";
-import { sendOtp, verifyOtp, isOtpVerified } from "../services/otp";
+import { sendOtp, verifyOtp } from "../services/otp";
 import { checkAllRateLimits } from "../services/rate-limiter";
 import { getNormalizedClientIp } from "../_core/ip-utils";
 import {
