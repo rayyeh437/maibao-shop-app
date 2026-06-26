@@ -4,13 +4,24 @@
  * 
  * API 文件：http://smsb2c.mitake.com.tw/
  * 支援台灣門號發送
+ * 
+ * 回應格式：
+ * - 成功：msgid=xxxxx 或 0
+ * - 失敗：其他錯誤碼
  */
 
 import axios from "axios";
 
-const MITAKE_API_URL = process.env.MITAKE_SMS_API_URL;
-const MITAKE_USERNAME = process.env.MITAKE_SMS_USERNAME;
-const MITAKE_PASSWORD = process.env.MITAKE_SMS_PASSWORD;
+/**
+ * 取得三竹簡訊配置（動態讀取環境變數）
+ */
+function getMitakeConfig() {
+  return {
+    apiUrl: process.env.MITAKE_SMS_API_URL,
+    username: process.env.MITAKE_SMS_USERNAME,
+    password: process.env.MITAKE_SMS_PASSWORD,
+  };
+}
 
 /**
  * 檢查是否為台灣門號
@@ -36,6 +47,31 @@ function normalizeTaiwanNumber(phoneNumber: string): string {
 }
 
 /**
+ * 解析三竹 API 回應
+ * 成功回應：msgid=xxxxx 或 0
+ * 失敗回應：其他錯誤碼
+ */
+function parseMitakeResponse(responseData: any): { success: boolean; message: string } {
+  const responseText = String(responseData).trim();
+  
+  console.log(`[Mitake SMS] Raw response: "${responseText}"`);
+  
+  // 檢查成功標記
+  if (responseText === "0" || responseText.startsWith("msgid=")) {
+    return { success: true, message: "成功" };
+  }
+  
+  // 嘗試解析錯誤碼
+  if (responseText.includes("=")) {
+    const [key, value] = responseText.split("=");
+    return { success: false, message: `${key}: ${value}` };
+  }
+  
+  // 其他格式視為失敗
+  return { success: false, message: responseText };
+}
+
+/**
  * 透過三竹簡訊 API 發送簡訊
  * 
  * @param phoneNumber 收件人電話號碼
@@ -44,14 +80,20 @@ function normalizeTaiwanNumber(phoneNumber: string): string {
  */
 export async function sendSmsMitake(phoneNumber: string, message: string): Promise<boolean> {
   try {
-    if (!MITAKE_API_URL || !MITAKE_USERNAME || !MITAKE_PASSWORD) {
-      console.warn("Mitake SMS not configured");
+    const config = getMitakeConfig();
+    
+    if (!config.apiUrl || !config.username || !config.password) {
+      console.warn("[Mitake SMS] Configuration missing:", {
+        hasApiUrl: !!config.apiUrl,
+        hasUsername: !!config.username,
+        hasPassword: !!config.password,
+      });
       return false;
     }
 
     // 檢查是否為台灣門號
     if (!isTaiwanNumber(phoneNumber)) {
-      console.warn("Not a Taiwan number, skipping Mitake SMS");
+      console.warn(`[Mitake SMS] Not a Taiwan number: ${phoneNumber}`);
       return false;
     }
 
@@ -59,37 +101,39 @@ export async function sendSmsMitake(phoneNumber: string, message: string): Promi
 
     // 構建三竹 API 請求參數
     const params = new URLSearchParams();
-    params.append("username", MITAKE_USERNAME);
-    params.append("password", MITAKE_PASSWORD);
+    params.append("username", config.username);
+    params.append("password", config.password);
     params.append("dstaddr", normalizedNumber);
     params.append("smbody", message);
     params.append("CharsetURL", "UTF-8");
 
     console.log(`[Mitake SMS] Sending to ${normalizedNumber}: ${message.substring(0, 50)}...`);
 
-    const response = await axios.post(MITAKE_API_URL, params.toString(), {
+    const response = await axios.post(config.apiUrl, params.toString(), {
       headers: {
         "Content-Type": "application/x-www-form-urlencoded",
       },
       timeout: 10000,
     });
 
-    console.log("[Mitake SMS] Response:", response.data);
-
-    // 三竹 API 成功回應通常包含 msgid 或 0 (成功)
-    // 檢查回應是否包含成功標記
-    const responseText = String(response.data);
-    const isSuccess = response.status === 200 && (responseText.includes("msgid") || responseText === "0");
-
-    if (isSuccess) {
+    const parseResult = parseMitakeResponse(response.data);
+    
+    if (parseResult.success) {
       console.log("[Mitake SMS] Message sent successfully");
       return true;
     } else {
-      console.warn("[Mitake SMS] Unexpected response:", response.data);
+      console.warn(`[Mitake SMS] API returned error: ${parseResult.message}`);
       return false;
     }
   } catch (error) {
-    console.error("[Mitake SMS] Failed to send SMS:", error instanceof Error ? error.message : error);
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    console.error(`[Mitake SMS] Failed to send SMS: ${errorMsg}`);
+    
+    if (axios.isAxiosError(error)) {
+      console.error("[Mitake SMS] Response status:", error.response?.status);
+      console.error("[Mitake SMS] Response data:", error.response?.data);
+    }
+    
     return false;
   }
 }
