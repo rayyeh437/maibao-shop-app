@@ -33,7 +33,10 @@ export default function SmsTemplatesScreen() {
 
   const { data: templatesData } = trpc.smsTemplates.list.useQuery();
   const updateMutation = trpc.smsTemplates.update.useMutation();
-  const previewMutation = trpc.smsTemplates.preview.useMutation();
+  const previewQuery = trpc.smsTemplates.preview.useQuery(
+    { content: "", variables: {} },
+    { enabled: false }
+  );
 
   useEffect(() => {
     if (templatesData?.templates) {
@@ -65,18 +68,10 @@ export default function SmsTemplatesScreen() {
       });
     }
 
-    try {
-      const result = await previewMutation.mutateAsync({
-        content: editContent,
-        variables: mockVariables,
-      });
-
-      if (result.success) {
-        setPreview(result.preview);
-      }
-    } catch (error) {
-      Alert.alert("錯誤", "無法預覽簡訊內容");
-    }
+    // 直接使用本地變數替換
+    const { replaceSmsVariables } = await import("@/server/services/sms-template");
+    const previewText = replaceSmsVariables(editContent, mockVariables);
+    setPreview(previewText);
   };
 
   const handleSave = async () => {
