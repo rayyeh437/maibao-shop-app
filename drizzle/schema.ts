@@ -373,3 +373,49 @@ export const userReferralStats = mysqlTable("user_referral_stats", {
 });
 export type UserReferralStats = typeof userReferralStats.$inferSelect;
 export type InsertUserReferralStats = typeof userReferralStats.$inferInsert;
+
+// 簡訊範本表
+export const smsTemplates = mysqlTable("sms_templates", {
+  id: int("id").autoincrement().primaryKey(),
+  // 範本類型：otp、order_pending、order_shipped、order_delivered、order_cancelled、promo
+  type: varchar("type", { length: 50 }).notNull(),
+  // 範本名稱（用於後台顯示）
+  name: varchar("name", { length: 100 }).notNull(),
+  // 範本內容（支援變數如 {{otp}}、{{orderNumber}}、{{customerName}} 等）
+  content: text("content").notNull(),
+  // 範本描述
+  description: text("description"),
+  // 支援的變數列表（JSON 格式）
+  variables: text("variables"), // e.g., ["{{otp}}", "{{expiryTime}}"]
+  // 是否為預設範本（不可刪除）
+  isDefault: int("isDefault").default(0),
+  // 是否啟用
+  isActive: int("isActive").default(1),
+  // 建立時間
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  // 更新時間
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SmsTemplate = typeof smsTemplates.$inferSelect;
+export type InsertSmsTemplate = typeof smsTemplates.$inferInsert;
+
+// 簡訊範本版本歷史表
+export const smsTemplateHistory = mysqlTable("sms_template_history", {
+  id: int("id").autoincrement().primaryKey(),
+  // 範本 ID
+  templateId: int("templateId").notNull(),
+  // 版本號
+  version: int("version").notNull(),
+  // 舊內容
+  previousContent: text("previousContent").notNull(),
+  // 新內容
+  newContent: text("newContent").notNull(),
+  // 修改者（管理員 ID）
+  modifiedBy: int("modifiedBy").notNull(),
+  // 修改原因
+  reason: text("reason"),
+  // 建立時間
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type SmsTemplateHistory = typeof smsTemplateHistory.$inferSelect;
+export type InsertSmsTemplateHistory = typeof smsTemplateHistory.$inferInsert;

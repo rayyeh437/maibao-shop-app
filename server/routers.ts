@@ -11,7 +11,8 @@ import { productsRouter } from "./routers/products";
 import { notificationsRouter } from "./routers/notifications";
 import { sharesRouter } from "./routers/shares";
 import { referralsRouter } from "./routers/referrals";
-import { z } from "zod";
+import { smsTemplatesRouter } from "./routers/sms-templates";
+
 import { getDb } from "./db";
 import { users } from "../drizzle/schema";
 import { eq } from "drizzle-orm";
@@ -45,6 +46,7 @@ export const appRouter = router({
   admin: adminRouter,
   shares: sharesRouter,
   referrals: referralsRouter,
+  smsTemplates: smsTemplatesRouter,
 });
 
 export type AppRouter = typeof appRouter;
