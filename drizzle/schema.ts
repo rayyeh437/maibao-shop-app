@@ -419,3 +419,38 @@ export const smsTemplateHistory = mysqlTable("sms_template_history", {
 });
 export type SmsTemplateHistory = typeof smsTemplateHistory.$inferSelect;
 export type InsertSmsTemplateHistory = typeof smsTemplateHistory.$inferInsert;
+
+
+// 簡訊發送日誌表
+export const smsLogs = mysqlTable("sms_logs", {
+  id: int("id").autoincrement().primaryKey(),
+  // 收件人電話號碼
+  phoneNumber: varchar("phoneNumber", { length: 20 }).notNull(),
+  // 簡訊內容
+  content: text("content").notNull(),
+  // 簡訊類型：otp、order、promo、notification
+  type: mysqlEnum("type", ["otp", "order", "promo", "notification"]).notNull(),
+  // 發送狀態：pending、sent、failed、delivered
+  status: mysqlEnum("status", ["pending", "sent", "failed", "delivered"]).default("pending").notNull(),
+  // 失敗原因
+  failureReason: text("failureReason"),
+  // 三竹簡訊 API 回應
+  apiResponse: text("apiResponse"),
+  // 簡訊 ID（三竹 API 返回）
+  smsId: varchar("smsId", { length: 100 }),
+  // 相關用戶 ID（如果有）
+  userId: int("userId"),
+  // 相關訂單 ID（如果是訂單通知）
+  orderId: int("orderId"),
+  // 發送時間
+  sentAt: timestamp("sentAt"),
+  // 投遞時間（確認已投遞）
+  deliveredAt: timestamp("deliveredAt"),
+  // 建立時間
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  // 更新時間
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type SmsLog = typeof smsLogs.$inferSelect;
+export type InsertSmsLog = typeof smsLogs.$inferInsert;

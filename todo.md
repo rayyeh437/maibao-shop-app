@@ -541,3 +541,34 @@
   - [ ] 確認三竹簡訊 API 認證資訊已設定
   - [ ] 測試真實簡訊發送
   - [ ] 監控簡訊發送日誌
+
+
+## 簡訊發送日誌系統
+
+- [x] 建立簡訊日誌資料庫表 (sms_logs)
+  - [x] 欄位設計：手機號碼、內容、類型、狀態、失敗原因、API 回應
+  - [x] 執行資料庫遷移
+- [x] 建立簡訊日誌服務模組 (sms-log.ts)
+  - [x] logSmsSent - 記錄成功發送
+  - [x] logSmsFailed - 記錄失敗發送
+  - [x] getSmsLogs - 查詢日誌列表（支援篩選）
+  - [x] getSmsStats - 取得統計資訊
+  - [x] getUserSmsLogs - 取得用戶簡訊
+  - [x] getOrderSmsLogs - 取得訂單簡訊
+- [x] 建立簡訊日誌 API 路由 (sms-logs.ts)
+  - [x] getLogs 端點
+  - [x] getStats 端點
+  - [x] getUserLogs 端點
+  - [x] getOrderLogs 端點
+- [x] 建立後台管理頁面 (app/admin/sms-logs.tsx)
+  - [x] 簡訊統計卡片
+  - [x] 篩選功能（手機號碼、狀態、類型）
+  - [x] 日誌列表顯示
+  - [x] 分頁功能
+- [x] 整合簡訊日誌到 OTP 服務
+  - [x] OTP 發送時自動記錄
+  - [x] OTP 失敗時記錄失敗原因
+- [ ] 待優化
+  - [ ] 修復 Mitake SMS 測試失敗（沙箱網路限制）
+  - [ ] 新增訂單通知簡訊記錄
+  - [ ] 新增促銷通知簡訊記錄

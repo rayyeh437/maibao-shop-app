@@ -15,6 +15,7 @@ import { sendOtpMitake } from "./mitake-sms";
 import { sendSmsViaSanchu } from "./sanchu-sms";
 import { sendSmsOtp as sendSmsViaTwilio } from "./twilio-sms";
 import { sendMockOtp } from "./mock-sms";
+import { logSmsSent, logSmsFailed } from "./sms-log";
 
 // 檢查是否為開發環境
 // 只有在 NODE_ENV 明確設為 'development' 時才使用模擬簡訊
@@ -97,11 +98,23 @@ export async function sendOtp(userId: number, mobile: string) {
       
       if (!sent) {
         console.error("[OTP] Mock SMS failed");
+        await logSmsFailed(
+          { phoneNumber: mobile, content: `OTP: ${code}`, type: "otp", userId },
+          "Mock SMS failed"
+        );
         return {
           success: false,
           message: "簡訊發送失敗，請檢查網路連線或稍後重試",
         };
       }
+
+      // 記錄簡訊發送
+      await logSmsSent({
+        phoneNumber: mobile,
+        content: `OTP: ${code}`,
+        type: "otp",
+        userId,
+      });
 
       // 暫存 OTP 記錄
       otpStore.set(key, {
@@ -155,12 +168,24 @@ export async function sendOtp(userId: number, mobile: string) {
     
     if (!sent) {
       console.error(`[OTP] Failed to send OTP: ${lastError}`);
+      await logSmsFailed(
+        { phoneNumber: mobile, content: `OTP: ${code}`, type: "otp", userId },
+        lastError
+      );
       return {
         success: false,
         message: "簡訊發送失敗，請檢查網路連線或稍後重試",
         provider: lastError,
       };
     }
+
+    // 記錄簡訊發送
+    await logSmsSent({
+      phoneNumber: mobile,
+      content: `OTP: ${code}`,
+      type: "otp",
+      userId,
+    });
 
     // 暫存 OTP 記錄
     otpStore.set(key, {
