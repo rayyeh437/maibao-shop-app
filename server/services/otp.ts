@@ -7,9 +7,10 @@
  * - 暫存驗證碼（5 分鐘有效期）
  * - 驗證輸入的驗證碼
  * - 防止頻繁發送（60 秒冷卻期）
- * - 優先使用山竹簡訊（台灣門號），國際號碼使用 Twilio
+ * - 優先使用三竹簡訊（台灣門號），備用山竹簡訊，國際號碼使用 Twilio
  */
 
+import { sendOtpMitake } from "./mitake-sms";
 import { sendSmsViaSanchu } from "./sanchu-sms";
 import { sendSmsOtp as sendSmsViaTwilio } from "./twilio-sms";
 
@@ -81,8 +82,11 @@ export async function sendOtp(userId: number, mobile: string): Promise<{ success
     const code = generateCode();
     const now = Date.now();
 
-    // 優先使用山竹簡訊（台灣門號），失敗則使用 Twilio（國際門號）
-    let sent = await sendSmsViaSanchu(mobile, code);
+    // 優先使用三竹簡訊（台灣門號），備用山竹簡訊，失敗則使用 Twilio（國際門號）
+    let sent = await sendOtpMitake(mobile, code);
+    if (!sent) {
+      sent = await sendSmsViaSanchu(mobile, code);
+    }
     if (!sent) {
       sent = await sendSmsViaTwilio(mobile, code);
     }

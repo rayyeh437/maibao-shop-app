@@ -421,3 +421,39 @@
   - [x] 僅在優惠券未使用且未過期時顯示複製按鈕
 - [x] 驗證 TypeScript 編譯無誤
 - [x] 驗證開發伺服器正常運行
+
+## 三竹簡訊 API 串接
+
+- [x] 建立三竹簡訊 API 服務模組 (mitake-sms.ts)
+  - [x] 支援台灣門號驗證
+  - [x] 標準化門號格式
+  - [x] 發送簡訊功能
+  - [x] 發送 OTP 驗證碼
+  - [x] 發送訂單通知
+  - [x] 發送促銷通知
+  - [x] 錯誤處理與日誌記錄
+- [x] 設定三竹簡訊環境變數
+  - [x] MITAKE_SMS_API_URL
+  - [x] MITAKE_SMS_USERNAME
+  - [x] MITAKE_SMS_PASSWORD
+- [x] 更新 OTP 服務優先順序
+  - [x] 優先使用三竹簡訊（台灣門號）
+  - [x] 備用山竹簡訊
+  - [x] 國際號碼使用 Twilio
+- [x] 建立三竹簡訊 API 端點
+  - [x] sendOtpSms - 發送 OTP 驗證碼
+  - [x] sendOrderNotificationSms - 發送訂單通知
+  - [x] sendPromoNotificationSms - 發送促銷通知
+- [x] 建立單元測試 (mitake-sms.test.ts)
+  - [x] 台灣門號驗證測試
+  - [x] 非台灣門號拒絕測試
+  - [x] API 錯誤處理測試
+  - [x] OTP 發送測試
+  - [x] 訂單通知測試
+  - [x] 促銷通知測試
+  - [x] 缺少認證資訊測試
+  - [x] 所有 7 項測試通過
+- [ ] 待測試功能
+  - [ ] 實際簡訊發送測試
+  - [ ] 訂單通知流程整合
+  - [ ] 促銷通知發送流程

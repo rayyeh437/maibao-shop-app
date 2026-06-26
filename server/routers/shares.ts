@@ -245,4 +245,120 @@ export const sharesRouter = router({
       };
     }
   }),
+
+  /**
+   * 發送 OTP 簡訊驗證碼（透過三竹簡訊）
+   */
+  sendOtpSms: publicProcedure
+    .input(
+      z.object({
+        mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效"),
+      })
+    )
+    .mutation(async ({ input }) => {
+      try {
+        const { sendOtpMitake } = await import("../services/mitake-sms");
+        
+        // 產生 6 位數驗證碼
+        const otp = Array.from({ length: 6 }, () => Math.floor(Math.random() * 10)).join("");
+        
+        const sent = await sendOtpMitake(input.mobile, otp);
+        
+        if (sent) {
+          return {
+            success: true,
+            message: "驗證碼已發送至您的手機",
+            otp, // 開發環境用，生產環境應移除
+          };
+        } else {
+          return {
+            success: false,
+            message: "簡訊發送失敗，請稍後重試",
+          };
+        }
+      } catch (error) {
+        console.error("[SMS] Error sending OTP:", error);
+        return {
+          success: false,
+          message: "發送驗證碼失敗，請稍後重試",
+        };
+      }
+    }),
+
+  /**
+   * 發送訂單通知簡訊
+   */
+  sendOrderNotificationSms: protectedProcedure
+    .input(
+      z.object({
+        mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效"),
+        orderNumber: z.string(),
+        status: z.enum(["pending", "shipped", "delivered", "cancelled"]),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { sendOrderNotificationMitake } = await import("../services/mitake-sms");
+        
+        const sent = await sendOrderNotificationMitake(
+          input.mobile,
+          input.orderNumber,
+          input.status
+        );
+        
+        if (sent) {
+          return {
+            success: true,
+            message: "訂單通知已發送",
+          };
+        } else {
+          return {
+            success: false,
+            message: "通知發送失敗，請稍後重試",
+          };
+        }
+      } catch (error) {
+        console.error("[SMS] Error sending order notification:", error);
+        return {
+          success: false,
+          message: "發送通知失敗，請稍後重試",
+        };
+      }
+    }),
+
+  /**
+   * 發送促銷通知簡訊
+   */
+  sendPromoNotificationSms: protectedProcedure
+    .input(
+      z.object({
+        mobile: z.string().regex(/^09\d{8}$/, "手機號碼格式無效"),
+        message: z.string().min(1).max(160),
+      })
+    )
+    .mutation(async ({ input, ctx }) => {
+      try {
+        const { sendPromoNotificationMitake } = await import("../services/mitake-sms");
+        
+        const sent = await sendPromoNotificationMitake(input.mobile, input.message);
+        
+        if (sent) {
+          return {
+            success: true,
+            message: "促銷通知已發送",
+          };
+        } else {
+          return {
+            success: false,
+            message: "通知發送失敗，請稍後重試",
+          };
+        }
+      } catch (error) {
+        console.error("[SMS] Error sending promo notification:", error);
+        return {
+          success: false,
+          message: "發送通知失敗，請稍後重試",
+        };
+      }
+    }),
 });
