@@ -596,3 +596,15 @@
 - [ ] 配置實際的憑證釘選公鑰雜湊
 - [ ] 在 Android 專案中新增 Network Security Config
 - [ ] 在 iOS 專案中配置 ATS 設定
+
+
+## 生物識別認證、Token 刷新和安全稽核
+
+- [x] 建立生物識別認證服務 (biometric-auth.ts)
+- [x] 安裝 expo-local-authentication 套件
+- [x] 建立 Token 自動刷新服務 (token-refresh.ts)
+- [x] 建立安全稽核日誌系統 (security-audit.ts)
+- [ ] 在登入頁面整合生物識別認證
+- [ ] 在應用程式啟動時啟動 Token 刷新監視
+- [ ] 建立稽核日誌管理頁面
+- [ ] 建立稽核日誌匯出功能

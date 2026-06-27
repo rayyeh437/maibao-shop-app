@@ -59,10 +59,13 @@ export function createTRPCClient() {
         },
         // 安全的 fetch 配置
         fetch(url, options) {
+          // 轉換 URL 為字符串
+          const urlString = typeof url === "string" ? url : url.toString();
+          
           // 驗證 URL 使用 HTTPS
-          if (!validateHttpsUrl(url)) {
+          if (!validateHttpsUrl(urlString)) {
             throw new Error(
-              `[tRPC Security] Request URL must use HTTPS: ${url}`
+              `[tRPC Security] Request URL must use HTTPS: ${urlString}`
             );
           }
 
@@ -71,7 +74,7 @@ export function createTRPCClient() {
             ...options,
             credentials: "include" as const,
             headers: {
-              ...(options.headers || {}),
+              ...(options?.headers || {}),
               // 強制 TLS 1.3
               "X-Enforce-TLS": "1.3",
               // 啟用憑證釘選
