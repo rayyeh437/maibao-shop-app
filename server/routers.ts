@@ -13,6 +13,7 @@ import { sharesRouter } from "./routers/shares";
 import { referralsRouter } from "./routers/referrals";
 import { smsTemplatesRouter } from "./routers/sms-templates";
 import { smsLogsRouter } from "./routers/sms-logs";
+import { accountManagementRouter } from "./routers/account-management";
 
 import { getDb } from "./db";
 import { users } from "../drizzle/schema";
@@ -49,6 +50,7 @@ export const appRouter = router({
   referrals: referralsRouter,
   smsTemplates: smsTemplatesRouter,
   smsLogs: smsLogsRouter,
+  accountManagement: accountManagementRouter,
 });
 
 export type AppRouter = typeof appRouter;
