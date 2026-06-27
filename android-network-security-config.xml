@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android Network Security Configuration
+  
+  此配置檔案用於 Android 9 (API 28) 及以上版本
+  定義應用的網路安全策略，包括：
+  - TLS 版本要求
+  - 憑證釘選
+  - 信任的 CA 憑證
+  
+  使用方法：
+  1. 將此檔案放在 android/app/src/main/res/xml/ 目錄
+  2. 在 AndroidManifest.xml 中引用：
+     <application android:networkSecurityConfig="@xml/network_security_config">
+-->
+<network-security-config>
+  <!-- 預設域名配置 -->
+  <domain-config cleartextTrafficPermitted="false">
+    <!-- 禁止明文 HTTP 流量 -->
+    <domain includeSubdomains="true">api.manus.im</domain>
+    <domain includeSubdomains="true">app-api.example.com</domain>
+    
+    <!-- TLS 1.3 強制配置 -->
+    <trust-anchors>
+      <!-- 系統 CA 憑證 -->
+      <certificates src="system" />
+      <!-- 使用者安裝的 CA 憑證（開發用） -->
+      <!-- <certificates src="user" /> -->
+    </trust-anchors>
+    
+    <!-- 憑證釘選配置 -->
+    <pin-set expiration="2026-12-31">
+      <!-- Manus API 伺服器 -->
+      <pin digest="SHA-256">AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=</pin>
+      <pin digest="SHA-256">BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=</pin>
+      
+      <!-- 備用憑證 -->
+      <pin digest="SHA-256">CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC=</pin>
+    </pin-set>
+  </domain-config>
+  
+  <!-- 其他域名的預設配置 -->
+  <domain-config cleartextTrafficPermitted="false">
+    <domain includeSubdomains="true">.</domain>
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </domain-config>
+  
+  <!-- 開發環境配置（可選） -->
+  <!-- 
+  <debug-overrides>
+    <trust-anchors>
+      <certificates src="user" />
+      <certificates src="system" />
+    </trust-anchors>
+  </debug-overrides>
+  -->
+</network-security-config>

@@ -584,3 +584,15 @@
 - [x] 建立 iOS Keychain 配置文檔
 - [x] 建立 Android EncryptedSharedPreferences 配置文檔
 - [ ] 修復 secure-storage 測試編譯錯誤
+
+
+## HTTPS/TLS 1.3 和憑證釘選實作
+
+- [x] 建立 HTTPS/TLS 1.3 和憑證釘選服務 (https-security.ts)
+- [x] 建立 Android Network Security Config
+- [x] 建立 iOS App Transport Security 配置文檔
+- [x] 整合安全配置到 tRPC 客戶端
+- [x] 建立 HTTPS 安全測試 (29 項測試通過)
+- [ ] 配置實際的憑證釘選公鑰雜湊
+- [ ] 在 Android 專案中新增 Network Security Config
+- [ ] 在 iOS 專案中配置 ATS 設定
