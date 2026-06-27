@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SecureStorageManager } from "@/lib/secure-storage";
 
 // Use the same keys as useAuthSession
 const SESSION_KEY = "auth_session_token";
@@ -33,9 +34,23 @@ export function useAuth(options?: UseAuthOptions) {
       setLoading(true);
       setError(null);
 
-      // Check AsyncStorage for cached user using the correct keys
-      console.log("[useAuth] Checking AsyncStorage for cached user...");
-      const token = await AsyncStorage.getItem(SESSION_KEY);
+      // 優先從安全儲存讀取 Token（iOS Keychain / Android EncryptedSharedPreferences）
+      console.log("[useAuth] Checking secure storage for token...");
+      let token = await SecureStorageManager.getAuthToken();
+
+      // 備用：從 AsyncStorage 讀取（舊版本相容性）
+      if (!token) {
+        console.log("[useAuth] Token not in secure storage, checking AsyncStorage...");
+        token = await AsyncStorage.getItem(SESSION_KEY);
+        // 如果在 AsyncStorage 找到，遷移到安全儲存
+        if (token) {
+          console.log("[useAuth] Migrating token from AsyncStorage to secure storage");
+          await SecureStorageManager.saveAuthToken(token);
+          await AsyncStorage.removeItem(SESSION_KEY);
+        }
+      }
+
+      // 從 AsyncStorage 讀取用戶資料（用戶資料不包含敏感資訊）
       const userJson = await AsyncStorage.getItem(USER_KEY);
 
       console.log("[useAuth] Token:", token ? "exists" : "not found");
@@ -68,6 +83,9 @@ export function useAuth(options?: UseAuthOptions) {
   const logout = useCallback(async () => {
     try {
       console.log("[useAuth] Logging out...");
+      // 從安全儲存清除敏感資料
+      await SecureStorageManager.logout();
+      // 從 AsyncStorage 清除用戶資料
       await AsyncStorage.removeItem(SESSION_KEY);
       await AsyncStorage.removeItem(USER_KEY);
       setUser(null);

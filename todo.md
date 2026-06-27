@@ -572,3 +572,15 @@
   - [ ] 修復 Mitake SMS 測試失敗（沙箱網路限制）
   - [ ] 新增訂單通知簡訊記錄
   - [ ] 新增促銷通知簡訊記錄
+
+
+## 系統安全容器實作
+
+- [x] 建立安全儲存服務層 (secure-storage.ts)
+- [x] 實作 iOS Keychain 整合
+- [x] 實作 Android EncryptedSharedPreferences 整合
+- [x] 更新 useAuth hook 使用安全儲存
+- [x] 更新 auth.ts 使用 SecureStorageManager
+- [x] 建立 iOS Keychain 配置文檔
+- [x] 建立 Android EncryptedSharedPreferences 配置文檔
+- [ ] 修復 secure-storage 測試編譯錯誤
