@@ -6,6 +6,8 @@ import { eq } from "drizzle-orm";
 import * as crypto from "crypto";
 import { sendOtp, verifyOtp } from "../services/otp";
 import { checkAllRateLimits } from "../services/rate-limiter";
+import { anomalyDetection } from "../../lib/anomaly-detection";
+import { alertNotification } from "../../lib/alert-notification";
 import { getNormalizedClientIp } from "../_core/ip-utils";
 import {
   generateCaptcha,
@@ -137,12 +139,32 @@ export const authRouter = router({
         .limit(1);
 
       if (userList.length === 0 || !userList[0].passwordHash) {
+        // 記錄登入失敗
+        anomalyDetection.recordLoginAttempt(input.email, false);
         throw new Error("Invalid email or password");
       }
 
       const user = userList[0];
+      
+      // 檢查帳戶是否被鎖定
+      if (anomalyDetection.isAccountLocked(user.id.toString())) {
+        throw new Error("帳戶已被鎖定，請聯繫客服");
+      }
+      
       if (!user.passwordHash || !verifyPassword(input.password, user.passwordHash)) {
+        // 記錄登入失敗
+        anomalyDetection.recordLoginAttempt(user.id.toString(), false);
         throw new Error("Invalid email or password");
+      }
+      
+      // 記錄成功登入
+      anomalyDetection.recordLoginAttempt(user.id.toString(), true);
+      
+      // 發送異常活動警報
+      const alerts = anomalyDetection.getAlerts(user.id.toString(), 1);
+      if (alerts.length > 0) {
+        const alert = alerts[0];
+        await alertNotification.sendAlert(alert, user.id.toString());
       }
 
       await db
